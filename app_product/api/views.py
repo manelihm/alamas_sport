@@ -255,23 +255,24 @@ def product_list(request):
 
     if gender_values:
         products = products.filter(gender__in=gender_values)
-        paginator = Paginator(products, 10)
 
-        raw_page_number = request.query_params.get('page', '1')
+    paginator = Paginator(products, 10)
+
+    raw_page_number = request.query_params.get('page', '1')
 
     try:
         page_number = int(raw_page_number)
     except (TypeError, ValueError):
         return Response(
             {'error': 'page must be a positive integer.'},
-        status=status.HTTP_400_BAD_REQUEST
+            status=status.HTTP_400_BAD_REQUEST
         )
 
     if page_number < 1:
         return Response(
             {'error': 'page must be a positive integer.'},
             status=status.HTTP_400_BAD_REQUEST
-    )
+        )
 
     if page_number > paginator.num_pages:
         return Response({
@@ -285,10 +286,11 @@ def product_list(request):
     page_obj = paginator.page(page_number)
 
     serializer = ProductSerializer(
-    page_obj.object_list,
-    many=True,
-    context={'request': request}
-)
+        page_obj.object_list,
+        many=True,
+        context={'request': request}
+    )
+
     return Response({
         "count": paginator.count,
         "total_pages": paginator.num_pages,
