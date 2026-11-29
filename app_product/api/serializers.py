@@ -501,14 +501,7 @@ class ProductSerializer(serializers.ModelSerializer):
 )
     brands = serializers.SerializerMethodField()
 
-    def get_brands(self, obj):
-        if not obj.brand or not obj.brand.is_active:
-            return []
-
-        return BrandSerializer(
-            [obj.brand],
-            many=True
-        ).data
+    
     options = ProductOptionSerializer(
         many=True,
         read_only=True
