@@ -494,11 +494,11 @@ class ProductOptionCreateSerializer(serializers.ModelSerializer):
 class ProductSerializer(serializers.ModelSerializer):
     images = serializers.SerializerMethodField()
     brand = serializers.PrimaryKeyRelatedField(
-    queryset=Brand.objects.all(),
-    required=False,
-    allow_null=True,
-    write_only=True,
-)
+        queryset=Brand.objects.all(),
+        required=False,
+        allow_null=True,
+        write_only=True,
+    )
     brands = serializers.SerializerMethodField()
 
     
