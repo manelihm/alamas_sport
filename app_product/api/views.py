@@ -195,9 +195,12 @@ def category_delete(request, pk):
             type=openapi.TYPE_INTEGER,
         ),
         openapi.Parameter(
-            'gender', openapi.IN_QUERY,
-            description="Filter by gender",
-            type=openapi.TYPE_STRING,
+        'gender',
+        openapi.IN_QUERY,
+        description="Filter by one or multiple genders. Example: gender=women&gender=men",
+        type=openapi.TYPE_ARRAY,
+        items=openapi.Items(type=openapi.TYPE_STRING),
+        collection_format='multi',
         ),
         openapi.Parameter(
             'page', openapi.IN_QUERY,
@@ -228,10 +231,17 @@ def product_list(request):
         products = products.filter(
             brand_id=int(brand),
         ).distinct()
-    gender = request.query_params.get('gender')
-    if gender:
-        products = products.filter(gender__iexact=gender)
+    gender_values = request.query_params.getlist('gender')
 
+    gender_values = [
+        value.strip()
+        for item in gender_values
+        for value in item.split(',')
+        if value.strip()
+    ]
+
+if gender_values:
+    products = products.filter(gender__in=gender_values)
     paginator = Paginator(products, 10)
 
     raw_page_number = request.query_params.get('page', '1')
@@ -290,7 +300,11 @@ def product_list(request):
                 type=openapi.TYPE_INTEGER,
                 description='Brand ID',
             ),
-            'gender': openapi.Schema(type=openapi.TYPE_STRING),
+            'gender': openapi.Schema(
+                type=openapi.TYPE_ARRAY,
+                items=openapi.Items(type=openapi.TYPE_STRING),
+                description="Select one or multiple genders: women, men, unisex",
+            ),
             'color': openapi.Schema(type=openapi.TYPE_INTEGER),
             'size': openapi.Schema(type=openapi.TYPE_INTEGER),
             'material': openapi.Schema(type=openapi.TYPE_INTEGER),
@@ -319,7 +333,22 @@ def product_search(request):
     name = clean(data.get('name'))
     category = clean(data.get('category'))
     brand = clean(data.get('brand'))
-    gender = clean(data.get('gender'))
+    gender = data.get('gender')
+
+    if isinstance(gender, str):
+        gender_values = [
+            value.strip()
+            for value in gender.split(',')
+            if value.strip()
+        ]
+    elif isinstance(gender, list):
+        gender_values = [
+            value.strip()
+            for value in gender
+            if isinstance(value, str) and value.strip()
+        ]
+    else:
+        gender_values = []
     color = clean(data.get('color'))
     size = clean(data.get('size'))
     material = clean(data.get('material'))
@@ -328,7 +357,7 @@ def product_search(request):
     has_discount = data.get('has_discount')
 
     search_values = [
-        name, category, brand, gender,
+        name, category, brand, gender_values or None,
         color, size, material, min_price,
         max_price, has_discount,
     ]
@@ -362,9 +391,9 @@ def product_search(request):
         products = products.filter(
             brand_id=int(brand),
         )
-    if gender:
-        products = products.filter(gender__iexact=gender)
-
+    
+    if gender_values:
+        products = products.filter(gender__in=gender_values)
     # Product option filters
     options = ProductOption.objects.filter(
         is_active=True,
