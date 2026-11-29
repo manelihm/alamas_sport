@@ -523,7 +523,7 @@ class ProductSerializer(serializers.ModelSerializer):
         model = Product
         fields = [
             'id', 'category', 'name', 'brands','description', 'gender',
-            'is_active', 'images', 'options',
+            'is_active', 'images', 'options','brand',
             'is_trending', 'trending_sort_order', 'trending_is_active',
         ]
 
