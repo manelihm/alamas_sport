@@ -226,10 +226,8 @@ def product_list(request):
             )
 
         products = products.filter(
-            options__brand_id=int(brand),
-            options__is_active=True,
-            ).distinct()
-
+            brand_id=int(brand),
+        ).distinct()
     gender = request.query_params.get('gender')
     if gender:
         products = products.filter(gender__iexact=gender)
@@ -348,7 +346,7 @@ def product_search(request):
     if name:
         products = products.filter(
             Q(name__icontains=name) |
-            Q(options__brand__name__icontains=name)
+            Q(brand__name__icontains=name)
         )
 
     if category is not None:
@@ -362,7 +360,7 @@ def product_search(request):
         )
 
         products = products.filter(
-            options__brand_id=int(brand),
+            brand_id=int(brand),
             options__is_active=True,
         )
     if gender:
@@ -538,7 +536,6 @@ def product_search(request):
     
     responses={
         200: ProductDetailSerializer,
-        400: "Invalid color_id or option_id",
         404: "Product not found",
     },
 )

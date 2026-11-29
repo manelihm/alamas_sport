@@ -490,6 +490,12 @@ class ProductOptionCreateSerializer(serializers.ModelSerializer):
         ]
 class ProductSerializer(serializers.ModelSerializer):
     images = serializers.SerializerMethodField()
+    brand = serializers.PrimaryKeyRelatedField(
+    queryset=Brand.objects.all(),
+    required=False,
+    allow_null=True,
+    write_only=True,
+)
     brands = serializers.SerializerMethodField()
 
     def get_brands(self, obj):
@@ -532,18 +538,14 @@ class ProductSerializer(serializers.ModelSerializer):
         ).data
 
     def get_brands(self, obj):
-        brands = Brand.objects.filter(
-            options__product=obj,
-            options__is_active=True,
-            is_active=True,
-        ).distinct().order_by('name')
+        if not obj.brand or not obj.brand.is_active:
+            return []
 
         return BrandSerializer(
-            brands,
+            [obj.brand],
             many=True,
-            context=self.context
+            context=self.context,
         ).data
-
 
 
 class ProductDetailSerializer(serializers.ModelSerializer):
