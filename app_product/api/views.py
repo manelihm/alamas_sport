@@ -190,17 +190,20 @@ def category_delete(request, pk):
             type=openapi.TYPE_INTEGER,
         ),
         openapi.Parameter(
-            'brand', openapi.IN_QUERY,
-            description="Filter by brand ID",
-            type=openapi.TYPE_INTEGER,
-        ),
+            'brand',
+            openapi.IN_QUERY,
+            description="Filter by one or multiple brand IDs. Example: brand=1&brand=2",
+            type=openapi.TYPE_ARRAY,
+            items=openapi.Items(type=openapi.TYPE_INTEGER),
+            collection_format='multi',
+            ),
         openapi.Parameter(
-        'gender',
-        openapi.IN_QUERY,
-        description="Filter by one or multiple genders. Example: gender=women&gender=men",
-        type=openapi.TYPE_ARRAY,
-        items=openapi.Items(type=openapi.TYPE_STRING),
-        collection_format='multi',
+            'gender',
+            openapi.IN_QUERY,
+            description="Filter by one or multiple genders. Example: gender=women&gender=men",
+            type=openapi.TYPE_ARRAY,
+            items=openapi.Items(type=openapi.TYPE_STRING),
+            collection_format='multi',
         ),
         openapi.Parameter(
             'page', openapi.IN_QUERY,
@@ -220,16 +223,26 @@ def product_list(request):
     if category:
         products = products.filter(category_id=category)
 
-    brand = request.query_params.get('brand')
-    if brand:
-        if not brand.isdigit():
+    brand_values = request.query_params.getlist('brand')
+
+    brand_values = [
+        value.strip()
+        for item in brand_values
+        for value in item.split(',')
+        if value.strip()
+    ]
+
+    if brand_values:
+        try:
+            brand_ids = [int(value) for value in brand_values]
+        except (TypeError, ValueError):
             return Response(
-                {'error': 'brand must be a valid brand ID.'},
+                {'error': 'brand must contain valid brand IDs.'},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
         products = products.filter(
-            brand_id=int(brand),
+            brand_id__in=brand_ids
         ).distinct()
     gender_values = request.query_params.getlist('gender')
 
@@ -240,18 +253,18 @@ def product_list(request):
         if value.strip()
     ]
 
-if gender_values:
-    products = products.filter(gender__in=gender_values)
-    paginator = Paginator(products, 10)
+    if gender_values:
+        products = products.filter(gender__in=gender_values)
+        paginator = Paginator(products, 10)
 
-    raw_page_number = request.query_params.get('page', '1')
+        raw_page_number = request.query_params.get('page', '1')
 
     try:
         page_number = int(raw_page_number)
     except (TypeError, ValueError):
         return Response(
             {'error': 'page must be a positive integer.'},
-            status=status.HTTP_400_BAD_REQUEST
+        status=status.HTTP_400_BAD_REQUEST
         )
 
     if page_number < 1:
@@ -297,8 +310,9 @@ if gender_values:
             'name': openapi.Schema(type=openapi.TYPE_STRING),
             'category': openapi.Schema(type=openapi.TYPE_INTEGER),
             'brand': openapi.Schema(
-                type=openapi.TYPE_INTEGER,
-                description='Brand ID',
+            type=openapi.TYPE_ARRAY,
+            items=openapi.Items(type=openapi.TYPE_INTEGER),
+            description='Select one or multiple brand IDs',
             ),
             'gender': openapi.Schema(
                 type=openapi.TYPE_ARRAY,
@@ -332,7 +346,22 @@ def product_search(request):
 
     name = clean(data.get('name'))
     category = clean(data.get('category'))
-    brand = clean(data.get('brand'))
+    brand = data.get('brand')
+
+    if isinstance(brand, (str, int)):
+        brand_values = [
+            value.strip()
+            for value in str(brand).split(',')
+            if value.strip()
+        ]
+    elif isinstance(brand, list):
+        brand_values = [
+            str(value).strip()
+            for value in brand
+            if str(value).strip()
+        ]
+    else:
+        brand_values = []
     gender = data.get('gender')
 
     if isinstance(gender, str):
@@ -357,7 +386,7 @@ def product_search(request):
     has_discount = data.get('has_discount')
 
     search_values = [
-        name, category, brand, gender_values or None,
+        name, category, brand_values or None, gender_values or None,
         color, size, material, min_price,
         max_price, has_discount,
     ]
@@ -381,15 +410,17 @@ def product_search(request):
     if category is not None:
         products = products.filter(category_id=category)
 
-    if brand is not None:
-        if not str(brand).isdigit():
+    if brand_values:
+        try:
+            brand_ids = [int(value) for value in brand_values]
+        except (TypeError, ValueError):
             return Response(
-                {'error': 'brand must be a valid brand ID.'},
+                {'error': 'brand must contain valid brand IDs.'},
                 status=status.HTTP_400_BAD_REQUEST
-        )
+            )
 
         products = products.filter(
-            brand_id=int(brand),
+            brand_id__in=brand_ids
         )
     
     if gender_values:
