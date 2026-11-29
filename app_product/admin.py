@@ -96,7 +96,7 @@ class ProductAdmin(nested_admin.NestedModelAdmin):
         "id",
         "name",
         "category",
-        "product_brands",
+        "brand",
         "gender",
         "is_active",
         "is_trending",
@@ -113,7 +113,7 @@ class ProductAdmin(nested_admin.NestedModelAdmin):
 
     search_fields = (
         "name",
-        "options__brand__name",
+        "brand__name",
         "description",
     )
 
@@ -130,6 +130,7 @@ class ProductAdmin(nested_admin.NestedModelAdmin):
                     "name",
                     "description",
                     "category",
+                    "brand"
                     "gender",
                 )
             },
@@ -153,16 +154,28 @@ class ProductAdmin(nested_admin.NestedModelAdmin):
     )
 
     inlines = (ProductOptionInline,)
+class BrandProductInline(admin.TabularInline):
+    model = Product
+    extra = 0
+    can_delete = False
+    show_change_link = True
 
-    @admin.display(description="Brands")
-    def product_brands(self, obj):
-        brands = (
-            obj.options
-            .filter(brand__isnull=False)
-            .values_list("brand__name", flat=True)
-            .distinct()
-        )
-        return ", ".join(brands) or "—"
+    fields = (
+        "name",
+        "category",
+        "gender",
+        "is_active",
+    )
+
+    readonly_fields = (
+        "name",
+        "category",
+        "gender",
+        "is_active",
+    )
+    @admin.display(description="Brand")
+    def product_brand(self, obj):
+        return obj.brand.name if obj.brand else "—"
 
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
@@ -364,7 +377,9 @@ class DiscountCodeAdmin(admin.ModelAdmin):
 
 @admin.register(Brand)
 class BrandAdmin(admin.ModelAdmin):
-    list_display = ['id', 'name', 'is_active']
-    list_filter = ['is_active']
-    search_fields = ['name']
-    ordering = ['name']
+    list_display = ("id", "name", "is_active")
+    list_filter = ("is_active",)
+    search_fields = ("name",)
+    ordering = ("name",)
+
+    inlines = (BrandProductInline,)
