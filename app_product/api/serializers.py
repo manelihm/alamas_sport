@@ -427,6 +427,52 @@ class ProductOptionSerializer(serializers.ModelSerializer):
             "is_active",
             "active_discount",
         ]
+
+class ProductVariantSerializer(serializers.ModelSerializer):
+    pricing = serializers.SerializerMethodField()
+    active_discount = serializers.SerializerMethodField()
+
+    def get_pricing(self, obj):
+        serializer = ProductOptionSerializer(
+            context=self.context
+        )
+
+        retail = serializer.get_discount_data(obj, "retail_price")
+        wholesale = serializer.get_discount_data(obj, "wholesale_price")
+
+        return {
+            "retail": {
+                "base": int(retail["original_price"]),
+                "final": int(retail["discount_price"]),
+                "discount_amount": int(retail["discount_amount"]),
+                "discount_percentage": float(retail["discount_percentage"]),
+            },
+            "wholesale": {
+                "base": int(wholesale["original_price"]),
+                "final": int(wholesale["discount_price"]),
+                "discount_amount": int(wholesale["discount_amount"]),
+                "discount_percentage": float(wholesale["discount_percentage"]),
+            },
+        }
+
+    def get_active_discount(self, obj):
+        serializer = ProductOptionSerializer(
+            context=self.context
+        )
+        return serializer.get_active_discount(obj)
+
+    class Meta:
+        model = ProductOption
+        fields = [
+            "id",
+            "color_id",
+            "size_id",
+            "material_id",
+            "stock",
+            "is_active",
+            "pricing",
+            "active_discount",
+        ]
 class ProductOptionCreateSerializer(serializers.ModelSerializer):
     brand = serializers.PrimaryKeyRelatedField(
         queryset=Brand.objects.all(),
@@ -445,6 +491,15 @@ class ProductOptionCreateSerializer(serializers.ModelSerializer):
 class ProductSerializer(serializers.ModelSerializer):
     images = serializers.SerializerMethodField()
     brands = serializers.SerializerMethodField()
+
+    def get_brands(self, obj):
+        if not obj.brand or not obj.brand.is_active:
+            return []
+
+        return BrandSerializer(
+            [obj.brand],
+            many=True
+        ).data
     options = ProductOptionSerializer(
         many=True,
         read_only=True
@@ -490,54 +545,84 @@ class ProductSerializer(serializers.ModelSerializer):
         ).data
 
 
+
 class ProductDetailSerializer(serializers.ModelSerializer):
-    images = serializers.SerializerMethodField()
     brands = serializers.SerializerMethodField()
-    options = serializers.SerializerMethodField()
-    default_option_id = serializers.SerializerMethodField()
-    selected_option = serializers.SerializerMethodField()
+    attributes = serializers.SerializerMethodField()
+    media_by_color = serializers.SerializerMethodField()
+    variants = serializers.SerializerMethodField()
+    default_variant_id = serializers.SerializerMethodField()
 
     category = serializers.PrimaryKeyRelatedField(
-        queryset=Category.objects.all(),
-        allow_null=True,
-        required=False,
+        read_only=True
     )
 
     class Meta:
         model = Product
         fields = [
             "id",
-            "category",
             "name",
             "description",
             "gender",
-            "is_active",
-            "images",
+            "category",
             "brands",
-            "options",
-            "default_option_id",
-            "selected_option",
+            "is_active",
             "is_trending",
-            "trending_sort_order",
-            "trending_is_active",
+            "default_variant_id",
+            "attributes",
+            "media_by_color",
+            "variants",
         ]
 
     def get_active_options(self, obj):
         return (
             obj.options
             .filter(is_active=True)
-            .select_related("color", "size", "material", "brand")
+            .select_related("color", "size", "material")
             .prefetch_related("images", "discounts")
             .order_by("id")
         )
 
-    def get_selected_color_id(self):
-        return self.context.get("selected_color_id")
+    def get_brands(self, obj):
+        if not obj.brand or not obj.brand.is_active:
+            return []
 
-    def get_selected_option_id(self):
-        return self.context.get("selected_option_id")
+        return BrandSerializer(
+            [obj.brand],
+            many=True,
+            context=self.context,
+        ).data
 
-    def get_images(self, obj):
+    def get_attributes(self, obj):
+        options = self.get_active_options(obj)
+
+        colors = {}
+        sizes = {}
+        materials = {}
+
+        for option in options:
+            if option.color:
+                colors[option.color_id] = ProductColorSerializer(
+                    option.color
+                ).data
+
+            if option.size:
+                sizes[option.size_id] = ProductSizeSerializer(
+                    option.size
+                ).data
+
+            if option.material:
+                materials[option.material_id] = ProductMaterialSerializer(
+                    option.material
+                ).data
+
+        return {
+            "colors": list(colors.values()),
+            "sizes": list(sizes.values()),
+            "materials": list(materials.values()),
+        }
+
+    def get_media_by_color(self, obj):
         images = (
             ProductImage.objects
             .filter(
@@ -548,126 +633,44 @@ class ProductDetailSerializer(serializers.ModelSerializer):
             .order_by("-is_primary", "id")
         )
 
-        selected_color_id = self.get_selected_color_id()
-
-        if selected_color_id is not None:
-            images = images.filter(product__color_id=selected_color_id)
-
-        images_by_color = {}
+        media = {}
 
         for image in images:
-            color = image.product.color
+            color_id = image.product.color_id
 
-            if color.id not in images_by_color:
-                images_by_color[color.id] = {
-                    "color": ProductColorSerializer(color).data,
-                    "images": [],
-                }
+            if color_id is None:
+                continue
 
-            images_by_color[color.id]["images"].append(
-                ProductImageReadSerializer(
-                    image,
-                    context=self.context,
-                ).data
-            )
+            color_key = str(color_id)
 
-        return list(images_by_color.values())
+            if color_key not in media:
+                media[color_key] = []
 
-    def get_brands(self, obj):
-        brands = Brand.objects.filter(
-            options__product=obj,
-            options__is_active=True,
-            is_active=True,
-        ).distinct().order_by("name")
+            image_data = ProductImageReadSerializer(
+                image,
+                context=self.context,
+            ).data
 
-        return BrandSerializer(
-            brands,
+            media[color_key].append({
+                "id": image_data["id"],
+                "url": image_data["image_url"],
+                "is_primary": image_data["is_primary"],
+            })
+
+        return media
+
+    def get_variants(self, obj):
+        return ProductVariantSerializer(
+            self.get_active_options(obj),
             many=True,
             context=self.context,
         ).data
 
-    def get_options(self, obj):
-        active_options = self.get_active_options(obj)
-
-        colors = {}
-        sizes = {}
-        materials = {}
-
-        for option in active_options:
-            colors[option.color_id] = ProductColorSerializer(
-                option.color
-            ).data
-
-            sizes[option.size_id] = ProductSizeSerializer(
-                option.size
-            ).data
-
-            materials[option.material_id] = ProductMaterialSerializer(
-                option.material
-            ).data
-
-        selected_color_id = self.get_selected_color_id()
-        selected_option_id = self.get_selected_option_id()
-
-        combinations = active_options
-
-        if selected_option_id is not None:
-            selected = combinations.filter(id=selected_option_id).first()
-            if selected:
-                combinations = combinations.filter(color_id=selected.color_id)
-
-        elif selected_color_id is not None:
-            combinations = combinations.filter(color_id=selected_color_id)
-
-        return {
-            "colors": list(colors.values()),
-            "sizes": list(sizes.values()),
-            "materials": list(materials.values()),
-            "combinations": ProductOptionSerializer(
-                combinations,
-                many=True,
-                context=self.context,
-            ).data,
-        }
-
-    def get_default_option_id(self, obj):
+    def get_default_variant_id(self, obj):
         option = self.get_active_options(obj).first()
         return option.id if option else None
 
-    def get_selected_option(self, obj):
-        active_options = self.get_active_options(obj)
-
-        selected_option_id = self.get_selected_option_id()
-        selected_color_id = self.get_selected_color_id()
-
-        if selected_option_id is not None:
-            return ProductOptionSerializer(
-                active_options.get(id=selected_option_id),
-                context=self.context,
-            ).data
-
-        if selected_color_id is not None:
-            option = active_options.filter(
-                color_id=selected_color_id
-            ).first()
-
-            if not option:
-                return None
-
-            return ProductOptionSerializer(
-                option,
-                context=self.context,
-            ).data
-
-        option = active_options.first()
-
-        if not option:
-            return None
-
-        return ProductOptionSerializer(
-            option,
-            context=self.context,
-        ).data
+        
 class BrandSerializer(serializers.ModelSerializer):
     class Meta:
         model = Brand
