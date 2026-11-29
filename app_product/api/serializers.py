@@ -477,19 +477,20 @@ class ProductVariantSerializer(serializers.ModelSerializer):
             "active_discount",
         ]
 class ProductOptionCreateSerializer(serializers.ModelSerializer):
-    brand = serializers.PrimaryKeyRelatedField(
-        queryset=Brand.objects.all(),
-        required=False,
-        allow_null=True,
-        write_only=True,
-    )
 
     class Meta:
         model = ProductOption
         fields = [
-            'id', 'product', 'color', 'size', 'brand', 'material',
-            'retail_price', 'wholesale_price', 'wholesale_min_quantity',
-            'stock', 'is_active',
+            'id',
+            'product',
+            'color',
+            'size',
+            'material',
+            'retail_price',
+            'wholesale_price',
+            'wholesale_min_quantity',
+            'stock',
+            'is_active',
         ]
 class ProductSerializer(serializers.ModelSerializer):
     images = serializers.SerializerMethodField()

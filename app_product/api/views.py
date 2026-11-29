@@ -37,7 +37,7 @@ from app_product.api.serializers import (
 @swagger_auto_schema(
     method='get',
     operation_summary="List active brands",
-    operation_description="Returns active brands assigned to active product options of active products.",
+    operation_description="Returns all active brands.",
     responses={200: BrandSerializer(many=True)}
 )
 @api_view(['GET'])

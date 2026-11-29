@@ -154,7 +154,6 @@ class ProductOption(models.Model):
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="options")
     color = models.ForeignKey(ProductColor, on_delete=models.CASCADE, related_name="options")
     size = models.ForeignKey(ProductSize, on_delete=models.CASCADE, related_name="options")
-    brand = models.ForeignKey(Brand,on_delete=models.SET_NULL,null=True,blank=True,related_name="options")
     material = models.ForeignKey(ProductMaterial ,on_delete=models.CASCADE,related_name="options")
     retail_price = models.DecimalField(
         max_digits=10,
