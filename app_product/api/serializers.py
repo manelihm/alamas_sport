@@ -402,7 +402,10 @@ class ProductOptionSerializer(serializers.ModelSerializer):
                 best_amount = amount
 
         return (
-            DiscountSerializer(best_discount).data
+            DiscountSerializer(
+                best_discount,
+                context=self.context,
+            ).data
             if best_discount else None
         )
 
@@ -519,8 +522,8 @@ class ProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
         fields = [
-            'id', 'category', 'name', 'description', 'gender',
-            'is_active', 'images', 'brands', 'options',
+            'id', 'category', 'name', 'brands','description', 'gender',
+            'is_active', 'images', 'options',
             'is_trending', 'trending_sort_order', 'trending_is_active',
         ]
 

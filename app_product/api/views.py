@@ -361,7 +361,6 @@ def product_search(request):
 
         products = products.filter(
             brand_id=int(brand),
-            options__is_active=True,
         )
     if gender:
         products = products.filter(gender__iexact=gender)
