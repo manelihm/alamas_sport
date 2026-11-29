@@ -130,7 +130,7 @@ class ProductAdmin(nested_admin.NestedModelAdmin):
                     "name",
                     "description",
                     "category",
-                    "brand"
+                    "brand",
                     "gender",
                 )
             },
