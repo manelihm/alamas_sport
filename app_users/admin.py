@@ -94,7 +94,15 @@ class ProductFeedbackAdmin(admin.ModelAdmin):
         "updated_at",
         "get_customer_name",
     )
-
+    fields = (
+        "get_customer_name",
+        "product",
+        "content",
+        "rating",
+        "status",
+        "created_at",
+        "updated_at",
+)
     def has_add_permission(self, request):
         return False
 
@@ -135,6 +143,15 @@ class ProductRequestAdmin(admin.ModelAdmin):
         "get_customer_name",
     )
 
+    fields = (
+        "get_customer_name",
+        "title",
+        "description",
+        "status",
+        "admin_note",
+        "created_at",
+        "updated_at",
+    )
     def has_add_permission(self, request):
         return False
 

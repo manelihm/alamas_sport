@@ -248,7 +248,7 @@ class CancellationRequestAdmin(admin.ModelAdmin):
 
     readonly_fields = (
         "order",
-        "user",
+        "get_customer_name",
         "reason",
         "status",
         "reviewed_by",
@@ -258,7 +258,7 @@ class CancellationRequestAdmin(admin.ModelAdmin):
 
     fields = (
         "order",
-        "user",
+        "get_customer_name",
         "reason",
         "status",
         "admin_note",
