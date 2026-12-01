@@ -69,6 +69,7 @@ class ProductFeedbackAdmin(admin.ModelAdmin):
         full_name = f"{obj.user.first_name} {obj.user.last_name}".strip()
         return full_name or obj.user.username or f"Customer #{obj.user_id}"
     list_display = (
+        "get_customer_name",
         "product",
         "rating",
         "status",
@@ -120,6 +121,7 @@ class ProductRequestAdmin(admin.ModelAdmin):
         full_name = f"{obj.user.first_name} {obj.user.last_name}".strip()
         return full_name or obj.user.username or f"Customer #{obj.user_id}"
     list_display = (
+        "get_sutomer_name",
         "title",
         "status",
         "created_at",

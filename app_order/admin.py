@@ -90,7 +90,7 @@ class OrderAdmin(admin.ModelAdmin):
 
     readonly_fields = (
         "order_number",
-        "user",
+        "get_customer_name",
         "cart",
         "status",
         "shipping_address",
@@ -116,7 +116,7 @@ class OrderAdmin(admin.ModelAdmin):
                 "order_number",
                 "status",
                 "order_type",
-                "user",
+                "get_customer_name",
                 "cart",
                 "created_at",
                 "updated_at",
