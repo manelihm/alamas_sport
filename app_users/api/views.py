@@ -1,7 +1,7 @@
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework.decorators import api_view , permission_classes
-from rest_framework.permissions import IsAuthenticated , IsAdminUser
+from rest_framework.permissions import IsAuthenticated , IsAdminUser ,BasePermission
 from django.db.models import Count, Q
 from app_cart.models import Cart
 from app_order.models import Order
@@ -10,8 +10,7 @@ from app_users.api.serializers import (
     AddressSerializer,
     FavoriteSerializer, FavoriteCreateSerializer,
     ProductFeedbackSerializer, ProductFeedbackCreateSerializer,ProductRequestSerializer, ProductRequestCreateSerializer, ProductRequestStatusSerializer,ProfileOverviewSerializer,
-)
-
+) 
 from django.utils import timezone
 from app_order.api.serializers import OrderSerializer
 from django.db import transaction
@@ -22,6 +21,15 @@ from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.response import Response
 
+
+
+class IsSuperAdmin(BasePermission):
+    def has_permission(self, request, view):
+        return bool(
+            request.user
+            and request.user.is_authenticated
+            and request.user.is_superuser
+        )
 
 @swagger_auto_schema(method='get', operation_summary="List my addresses", 
     responses={200: AddressSerializer(many=True)})
@@ -488,7 +496,7 @@ def feedback_reject(request, pk):
     operation_description="Deletes inappropriate feedback. Only accessible by admin users.",
     responses={204: "Deleted successfully", 404: "Not found"})
 @api_view(['DELETE'])
-@permission_classes([IsAdminUser])
+@permission_classes([IsSuperAdmin])
 def feedback_admin_delete(request, pk):
     feedback = get_object_or_404(ProductFeedback, pk=pk)
     feedback.delete()

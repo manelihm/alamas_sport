@@ -36,6 +36,25 @@ class OrderItemInline(admin.TabularInline):
 
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
+
+    def get_list_display(self, request):
+        if request.user.is_superuser:
+            return self.list_display
+
+        return tuple(
+            field for field in self.list_display
+            if field != "get_customer_phone"
+        )
+
+
+    def get_search_fields(self, request):
+        if request.user.is_superuser:
+            return self.search_fields
+
+        return tuple(
+            field for field in self.search_fields
+            if field != "user__phone_number"
+        )
     list_display = (
         "order_number",
         "get_customer_name",
@@ -203,9 +222,16 @@ class ShippingMethodAdmin(admin.ModelAdmin):
 
 @admin.register(CancellationRequest)
 class CancellationRequestAdmin(admin.ModelAdmin):
+    @admin.display(description="Customer")
+    def get_customer_name(self, obj):
+        if not obj.user:
+            return "—"
+
+        full_name = f"{obj.user.first_name} {obj.user.last_name}".strip()
+        return full_name or obj.user.username or f"Customer #{obj.user_id}"
     list_display = (
         "order",
-        "user",
+        "get_customer_name"
         "status",
         "created_at",
         "reviewed_at",
@@ -218,7 +244,6 @@ class CancellationRequestAdmin(admin.ModelAdmin):
 
     search_fields = (
         "order__order_number",
-        "user__phone_number",
     )
 
     readonly_fields = (

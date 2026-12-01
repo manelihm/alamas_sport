@@ -61,6 +61,13 @@ class FavoriteAdmin(SuperAdminOnlyMixin, admin.ModelAdmin):
 
 @admin.register(ProductFeedback)
 class ProductFeedbackAdmin(admin.ModelAdmin):
+    @admin.display(description="Customer")
+    def get_customer_name(self, obj):
+        if not obj.user:
+            return "—"
+
+        full_name = f"{obj.user.first_name} {obj.user.last_name}".strip()
+        return full_name or obj.user.username or f"Customer #{obj.user_id}"
     list_display = (
         "product",
         "rating",
@@ -85,7 +92,7 @@ class ProductFeedbackAdmin(admin.ModelAdmin):
         "rating",
         "created_at",
         "updated_at",
-        "user",
+        "get_customer_name",
     )
 
     def has_add_permission(self, request):
@@ -97,6 +104,13 @@ class ProductFeedbackAdmin(admin.ModelAdmin):
 
 @admin.register(ProductRequest)
 class ProductRequestAdmin(admin.ModelAdmin):
+    @admin.display(description="Customer")
+    def get_customer_name(self, obj):
+        if not obj.user:
+            return "—"
+
+        full_name = f"{obj.user.first_name} {obj.user.last_name}".strip()
+        return full_name or obj.user.username or f"Customer #{obj.user_id}"
     list_display = (
         "title",
         "status",
@@ -118,7 +132,7 @@ class ProductRequestAdmin(admin.ModelAdmin):
         "description",
         "created_at",
         "updated_at",
-        "user",
+        "get_customer_name",
     )
 
     def has_add_permission(self, request):
