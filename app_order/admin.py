@@ -231,7 +231,7 @@ class CancellationRequestAdmin(admin.ModelAdmin):
         return full_name or obj.user.username or f"Customer #{obj.user_id}"
     list_display = (
         "order",
-        "get_customer_name"
+        "get_customer_name",
         "status",
         "created_at",
         "reviewed_at",
