@@ -84,9 +84,18 @@ class UserChangeAdminForm(forms.ModelForm):
     def clean_password(self):
         return self.initial["password"]
 
-
+class AdminCustomerProfileForm(forms.ModelForm):
+    class Meta:
+        model = User
+        fields = (
+            "username",
+            "first_name",
+            "last_name",
+            "image",
+            "gender",
+        )
 @admin.register(User)
-class UserAdmin(SuperAdminOnlyMixin, BaseUserAdmin):
+class UserAdmin(BaseUserAdmin):
     form = UserChangeAdminForm
     add_form = UserCreationAdminForm
 
@@ -194,7 +203,104 @@ class UserAdmin(SuperAdminOnlyMixin, BaseUserAdmin):
         }),
     )
 
+    def get_queryset(self, request):
+        queryset = super().get_queryset(request)
 
+        if request.user.is_superuser:
+            return queryset
+
+        return queryset.filter(role="user")
+
+    def get_form(self, request, obj=None, **kwargs):
+        if not request.user.is_superuser:
+            kwargs["form"] = AdminCustomerProfileForm
+
+        return super().get_form(request, obj, **kwargs)
+
+    def get_list_display(self, request):
+        if request.user.is_superuser:
+            return super().get_list_display(request)
+
+        return (
+            "username",
+            "first_name",
+            "last_name",
+            "gender",
+            "status",
+            "is_active",
+            "created_at",
+        )
+
+    def get_list_filter(self, request):
+        if request.user.is_superuser:
+            return super().get_list_filter(request)
+
+        return (
+            "gender",
+            "status",
+            "is_active",
+        )
+
+    def get_search_fields(self, request):
+        if request.user.is_superuser:
+            return super().get_search_fields(request)
+
+        return (
+            "username",
+            "first_name",
+            "last_name",
+        )
+
+    def get_fieldsets(self, request, obj=None):
+        if request.user.is_superuser:
+            return super().get_fieldsets(request, obj)
+
+        return (
+            ("Customer Profile", {
+                "fields": (
+                    "username",
+                    "first_name",
+                    "last_name",
+                    "image",
+                    "gender",
+                )
+            }),
+        )
+
+    def has_module_permission(self, request):
+        return (
+            request.user.is_superuser
+            or (
+                request.user.is_staff
+                and request.user.role == "admin"
+            )
+        )
+
+    def has_view_permission(self, request, obj=None):
+        if request.user.is_superuser:
+            return True
+
+        return (
+            request.user.is_staff
+            and request.user.role == "admin"
+            and (obj is None or obj.role == "user")
+        )
+
+    def has_change_permission(self, request, obj=None):
+        if request.user.is_superuser:
+            return True
+
+        return (
+            request.user.is_staff
+            and request.user.role == "admin"
+            and (obj is None or obj.role == "user")
+        )
+
+    def has_add_permission(self, request):
+        return request.user.is_superuser
+
+    def has_delete_permission(self, request, obj=None):
+        return request.user.is_superuser
 admin.site.unregister(Group)
 
 
