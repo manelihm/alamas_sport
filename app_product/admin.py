@@ -105,6 +105,7 @@ class ProductAdmin(nested_admin.NestedModelAdmin):
 
     list_filter = (
         "category",
+        "brand",
         "gender",
         "is_active",
         "is_trending",
@@ -119,7 +120,7 @@ class ProductAdmin(nested_admin.NestedModelAdmin):
 
     ordering = ("-id",)
     list_per_page = 25
-    list_select_related = ("category",)
+    list_select_related = ("category","brand")
     save_on_top = True
 
     fieldsets = (
@@ -244,6 +245,8 @@ class ProductOptionAdmin(admin.ModelAdmin):
     )
 
     list_filter = (
+        "product__category",
+        "product__brand",
         "color",
         "size",
         "material",
@@ -278,7 +281,11 @@ class ProductImageAdmin(admin.ModelAdmin):
         "is_primary",
     )
 
-    list_filter = ("is_primary",)
+    list_filter = (
+        "is_primary",
+        "product__product__category",
+        "product__product__brand",
+    )
 
     search_fields = (
         "product__product__name",

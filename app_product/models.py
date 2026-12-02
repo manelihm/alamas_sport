@@ -135,20 +135,23 @@ class Product(models.Model):
     is_trending = models.BooleanField(default=False)
     trending_sort_order = models.PositiveIntegerField(default=0)
     trending_is_active = models.BooleanField(default=True)
-
-
+    def __str__(self):
+        return self.name
 class ProductColor(models.Model):
     name = models.CharField(max_length=50)
     color_code = models.TextField()
-
+    def __str__(self):
+        return self.name
 
 class ProductSize(models.Model):
     name = models.TextField()
-
+    def __str__(self):
+        return self.name
 class ProductMaterial(models.Model):
     name = models.CharField(max_length=122)
     description = models.TextField(blank=True)
-
+    def __str__(self):
+        return self.name
 
 class ProductOption(models.Model):
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="options")
@@ -183,7 +186,13 @@ class ProductOption(models.Model):
                 name='unique_product_option',
             ),
         ]
-
+    def __str__(self):
+        return (
+            f"{self.product.name} | "
+            f"{self.color.name} | "
+            f"{self.size.name} | "
+            f"{self.material.name}"
+        )
 
 class ProductImage(models.Model):
     product = models.ForeignKey(
@@ -208,6 +217,8 @@ class ProductImage(models.Model):
 
         super().save(*args, **kwargs)
 
+    def __str__(self):
+        return f"{self.product} - Image"
 @receiver(post_delete, sender=ProductImage)
 def delete_product_image_file(sender, instance, **kwargs):
     """
@@ -261,7 +272,8 @@ class Discount(models.Model):
                 "value": "Fixed discount cannot exceed the retail or wholesale price."
             })
 
-
+    def __str__(self):
+        return f"{self.product} - {self.value} ({self.type})"
 class DiscountCode(models.Model):
     DISCOUNT_TYPE_CHOICES = [
         ('percentage', 'Percentage'),
@@ -307,3 +319,6 @@ class DiscountCode(models.Model):
             raise ValidationError({
                 "value": "Percentage discount cannot exceed 100."
             })
+
+    def __str__(self):
+        return self.code
