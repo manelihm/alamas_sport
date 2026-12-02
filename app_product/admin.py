@@ -97,9 +97,13 @@ class ProductAdminForm(forms.ModelForm):
             )
 
         if not brand.is_active:
-            raise forms.ValidationError(
-                "Please select an active brand."
-            )
+            if not (
+                self.instance.pk
+                and self.instance.brand_id == brand.pk
+            ):
+                raise forms.ValidationError(
+                    "Please select an active brand."
+                )
 
         return brand
 @admin.action(description="Activate selected categories")
