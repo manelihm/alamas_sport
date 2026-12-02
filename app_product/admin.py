@@ -75,6 +75,10 @@ class ProductAdminForm(forms.ModelForm):
             "trending_is_active": "Show or hide it in the trending section.",
             "trending_sort_order": "Smaller numbers appear first.",
         }
+def __init__(self, *args, **kwargs):
+    super().__init__(*args, **kwargs)
+
+    self.fields["brand"].queryset = Brand.objects.filter(is_active=True)
 @admin.action(description="Activate selected categories")
 def activate_categories(modeladmin, request, queryset):
     queryset.update(is_active=True)
@@ -101,6 +105,7 @@ class ProductOptionInline(nested_admin.NestedStackedInline):
     model = ProductOption
     extra = 1
     readonly_fields = ("reserved_stock",)
+    autocomplete_fields = ("color", "size", "material")
 
     fields = (
         ("color", "size", "material"),
@@ -119,6 +124,7 @@ class ProductOptionInline(nested_admin.NestedStackedInline):
 @admin.register(Product)
 class ProductAdmin(nested_admin.NestedModelAdmin):
     form = ProductAdminForm
+    autocomplete_fields = ("category", "brand")
     list_display = (
         "id",
         "name",
@@ -412,9 +418,12 @@ class DiscountCodeAdmin(admin.ModelAdmin):
 
 @admin.register(Brand)
 class BrandAdmin(admin.ModelAdmin):
-    list_display = ("id", "name", "is_active")
+    list_display = ("id", "name", "get_product_count", "is_active")
     list_filter = ("is_active",)
     search_fields = ("name",)
     ordering = ("name",)
+    @admin.display(description="Products", ordering="product__count")
+    def get_product_count(self, obj):
+        return obj.product.count()
 
     inlines = (BrandProductInline,)
