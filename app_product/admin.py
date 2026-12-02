@@ -92,6 +92,9 @@ class ProductAdminForm(forms.ModelForm):
         brand = self.cleaned_data.get("brand")
 
         if not brand:
+            if self.instance.pk:
+                return None
+
             raise forms.ValidationError(
                 "Please select a brand for this product."
             )
