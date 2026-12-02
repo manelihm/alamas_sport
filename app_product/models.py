@@ -127,7 +127,13 @@ class Product(models.Model):
     blank=True,
     related_name='products'
 )
-    brand = models.ForeignKey(Brand,on_delete=models.SET_NULL,null=True,blank=True,related_name="product")
+    brand = models.ForeignKey(
+        Brand,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="product",
+    )
     name = models.CharField(max_length=50)
     description = models.TextField()
     gender = models.CharField(max_length=50, blank=True)

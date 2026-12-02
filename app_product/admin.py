@@ -75,10 +75,33 @@ class ProductAdminForm(forms.ModelForm):
             "trending_is_active": "Show or hide it in the trending section.",
             "trending_sort_order": "Smaller numbers appear first.",
         }
-def __init__(self, *args, **kwargs):
-    super().__init__(*args, **kwargs)
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
 
-    self.fields["brand"].queryset = Brand.objects.filter(is_active=True)
+        brand_queryset = Brand.objects.filter(is_active=True)
+
+        if self.instance.pk and self.instance.brand_id:
+            brand_queryset = (
+                brand_queryset |
+                Brand.objects.filter(pk=self.instance.brand_id)
+            )
+
+        self.fields["brand"].queryset = brand_queryset
+
+    def clean_brand(self):
+        brand = self.cleaned_data.get("brand")
+
+        if not brand:
+            raise forms.ValidationError(
+                "Please select a brand for this product."
+            )
+
+        if not brand.is_active:
+            raise forms.ValidationError(
+                "Please select an active brand."
+            )
+
+        return brand
 @admin.action(description="Activate selected categories")
 def activate_categories(modeladmin, request, queryset):
     queryset.update(is_active=True)
@@ -422,8 +445,7 @@ class BrandAdmin(admin.ModelAdmin):
     list_filter = ("is_active",)
     search_fields = ("name",)
     ordering = ("name",)
-    @admin.display(description="Products", ordering="product__count")
+    @admin.display(description="Products")
     def get_product_count(self, obj):
         return obj.product.count()
-
     inlines = (BrandProductInline,)
