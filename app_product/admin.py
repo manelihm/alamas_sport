@@ -47,7 +47,34 @@ class CategoryAdminForm(forms.ModelForm):
 
         return parent
 
+class ProductAdminForm(forms.ModelForm):
+    class Meta:
+        model = Product
+        fields = "__all__"
 
+        labels = {
+            "name": "Product name",
+            "description": "Product description",
+            "category": "Category",
+            "brand": "Brand",
+            "gender": "Target gender",
+            "is_active": "Available on website",
+            "is_trending": "Mark as trending",
+            "trending_is_active": "Show in trending section",
+            "trending_sort_order": "Trending display order",
+        }
+
+        help_texts = {
+            "name": "Enter a clear product name.",
+            "description": "Describe the product and its features.",
+            "category": "Select the product category.",
+            "brand": "Select the product brand.",
+            "gender": "Enter the target gender if applicable.",
+            "is_active": "Enable to show this product on the website.",
+            "is_trending": "Mark this product as trending.",
+            "trending_is_active": "Show or hide it in the trending section.",
+            "trending_sort_order": "Smaller numbers appear first.",
+        }
 @admin.action(description="Activate selected categories")
 def activate_categories(modeladmin, request, queryset):
     queryset.update(is_active=True)
@@ -81,7 +108,6 @@ class ProductOptionInline(nested_admin.NestedStackedInline):
         "wholesale_min_quantity",
         ("stock", "reserved_stock", "is_active"),
     )
-
     inlines = (
         ProductImageInline,
         DiscountInline,
@@ -92,6 +118,7 @@ class ProductOptionInline(nested_admin.NestedStackedInline):
 
 @admin.register(Product)
 class ProductAdmin(nested_admin.NestedModelAdmin):
+    form = ProductAdminForm
     list_display = (
         "id",
         "name",
@@ -124,35 +151,39 @@ class ProductAdmin(nested_admin.NestedModelAdmin):
     save_on_top = True
 
     fieldsets = (
-        (
-            "Product Information",
-            {
-                "fields": (
-                    "name",
-                    "description",
-                    "category",
-                    "brand",
-                    "gender",
-                )
-            },
-        ),
-        (
-            "Product Status",
-            {
-                "fields": ("is_active",)
-            },
-        ),
-        (
-            "Trending Settings",
-            {
-                "fields": (
-                    "is_trending",
-                    "trending_is_active",
-                    "trending_sort_order",
-                )
-            },
-        ),
-    )
+    (
+        "1. Product Information",
+        {
+            "description": "Basic information about the product.",
+            "fields": (
+                "name",
+                "description",
+                "category",
+                "brand",
+                "gender",
+            ),
+        },
+    ),
+    (
+        "2. Product Availability",
+        {
+            "description": "Control whether the product is available on the website.",
+            "fields": ("is_active",),
+        },
+    ),
+    (
+        "3. Trending Settings",
+        {
+            "classes": ("collapse",),
+            "description": "Optional settings for trending products.",
+            "fields": (
+                "is_trending",
+                "trending_is_active",
+                "trending_sort_order",
+            ),
+        },
+    ),
+)
 
     inlines = (ProductOptionInline,)
 class BrandProductInline(admin.TabularInline):
@@ -275,12 +306,10 @@ class ProductOptionAdmin(admin.ModelAdmin):
 class ProductImageAdmin(admin.ModelAdmin):
     list_display = (
         "id",
-        "get_product_name",
-        "product",
+        "get_product_variant",
         "image_url",
         "is_primary",
     )
-
     list_filter = (
         "is_primary",
         "product__product__category",
@@ -303,17 +332,16 @@ class ProductImageAdmin(admin.ModelAdmin):
     ordering = ("-id",)
     list_per_page = 25
 
-    @admin.display(description="Product")
-    def get_product_name(self, obj):
-        return obj.product.product.name
+    @admin.display(description="Product Variant")
+    def get_product_variant(self, obj):
+        return str(obj.product)
 
 
 @admin.register(Discount)
 class DiscountAdmin(admin.ModelAdmin):
     list_display = (
         "id",
-        "get_product_name",
-        "product",
+        "get_product_variant",
         "type",
         "value",
         "start_at",
@@ -340,9 +368,9 @@ class DiscountAdmin(admin.ModelAdmin):
     ordering = ("-start_at",)
     list_per_page = 25
 
-    @admin.display(description="Product")
-    def get_product_name(self, obj):
-        return obj.product.product.name
+    @admin.display(description="Product Variant")
+    def get_product_variant(self, obj):
+        return str(obj.product)
 
 
 @admin.register(DiscountCode)
