@@ -380,12 +380,11 @@ def shipping_method_detail(request, pk):
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def cancellation_approve(request, pk):
-    if not request.user.is_staff:
+    if not request.user.is_superuser:
         return Response(
-            {"message": "Admin access required."},
+            {"message": "Super Admin access required."},
             status=status.HTTP_403_FORBIDDEN,
         )
-
     with transaction.atomic():
         cancellation_request = get_object_or_404(
             CancellationRequest.objects.select_for_update(),
@@ -434,9 +433,9 @@ def cancellation_approve(request, pk):
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def cancellation_reject(request, pk):
-    if not request.user.is_staff:
+    if not request.user.is_superuser:
         return Response(
-            {"message": "Admin access required."},
+            {"message": "Super Admin access required."},
             status=status.HTTP_403_FORBIDDEN,
         )
 

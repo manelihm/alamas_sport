@@ -34,27 +34,10 @@ class OrderItemInline(admin.TabularInline):
         return False
 
 
+
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
 
-    def get_list_display(self, request):
-        if request.user.is_superuser:
-            return self.list_display
-
-        return tuple(
-            field for field in self.list_display
-            if field != "get_customer_phone"
-        )
-
-
-    def get_search_fields(self, request):
-        if request.user.is_superuser:
-            return self.search_fields
-
-        return tuple(
-            field for field in self.search_fields
-            if field != "user__phone_number"
-        )
     list_display = (
         "order_number",
         "get_customer_name",
@@ -82,83 +65,14 @@ class OrderAdmin(admin.ModelAdmin):
     date_hierarchy = "created_at"
     ordering = ("-created_at",)
     list_per_page = 25
+
     list_select_related = (
         "user",
         "shipping_address",
         "shipping_method",
     )
 
-    readonly_fields = (
-        "order_number",
-        "get_customer_name",
-        "cart",
-        "status",
-        "shipping_address",
-        "shipping_method_name_snapshot",
-        "estimated_delivery_time_snapshot",
-        "shipping_address_snapshot",
-        "total_amount",
-        "discount_amount",
-        "shipping_cost",
-        "final_amount",
-        "discount_code_snapshot",
-        "discount_code_type_snapshot",
-        "discount_code_value_snapshot",
-        "created_at",
-        "updated_at",
-    )
-
     inlines = (OrderItemInline,)
-
-    fieldsets = (
-        ("Order Information", {
-            "fields": (
-                "order_number",
-                "status",
-                "order_type",
-                "get_customer_name",
-                "cart",
-                "created_at",
-                "updated_at",
-            )
-        }),
-        ("Shipping Information", {
-            "fields": (
-                "shipping_method",
-                "shipping_method_name_snapshot",
-                "estimated_delivery_time_snapshot",
-                "shipping_address",
-                "shipping_address_snapshot",
-                "shipping_cost",
-                "tracking_code",
-            )
-        }),
-        ("Payment Summary", {
-            "fields": (
-                "total_amount",
-                "discount_amount",
-                "final_amount",
-                "discount_code_snapshot",
-                "discount_code_type_snapshot",
-                "discount_code_value_snapshot",
-            )
-        }),
-        ("Internal Note", {
-            "fields": ("internal_note",)
-        }),
-    )
-
-    @admin.display(description="Customer Name", ordering="user__first_name")
-    def get_customer_name(self, obj):
-        if not obj.user:
-            return "—"
-
-        full_name = f"{obj.user.first_name} {obj.user.last_name}".strip()
-        return full_name or obj.user.username
-
-    @admin.display(description="Customer Phone", ordering="user__phone_number")
-    def get_customer_phone(self, obj):
-        return obj.user.phone_number if obj.user else "—"
 
     actions = (
         "mark_in_progress",
@@ -166,7 +80,167 @@ class OrderAdmin(admin.ModelAdmin):
         "mark_delivered",
     )
 
-    def _set_order_status(self, request, queryset, new_status, allowed_statuses):
+    def has_module_permission(self, request):
+        return (
+            request.user.is_superuser
+            or (
+                request.user.is_staff
+                and (
+                    request.user.has_perm("app_order.view_order")
+                    or request.user.has_perm("app_order.change_order")
+                )
+            )
+        )
+
+    def has_view_permission(self, request, obj=None):
+        return (
+            request.user.is_superuser
+            or (
+                request.user.is_staff
+                and request.user.has_perm("app_order.view_order")
+            )
+        )
+
+    def has_change_permission(self, request, obj=None):
+        return (
+            request.user.is_superuser
+            or (
+                request.user.is_staff
+                and request.user.has_perm("app_order.change_order")
+            )
+        )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def get_list_display(self, request):
+        if request.user.is_superuser:
+            return self.list_display
+
+        return tuple(
+            field for field in self.list_display
+            if field != "get_customer_phone"
+        )
+
+    def get_search_fields(self, request):
+        if request.user.is_superuser:
+            return self.search_fields
+
+        return tuple(
+            field for field in self.search_fields
+            if field != "user__phone_number"
+        )
+
+    def get_readonly_fields(self, request, obj=None):
+        return (
+            "order_number",
+            "get_customer_name",
+            "get_shipping_address_summary",
+            "cart",
+            "status",
+            "order_type",
+            "shipping_method",
+            "shipping_method_name_snapshot",
+            "estimated_delivery_time_snapshot",
+            "shipping_address_snapshot",
+            "total_amount",
+            "discount_amount",
+            "shipping_cost",
+            "final_amount",
+            "discount_code_snapshot",
+            "discount_code_type_snapshot",
+            "discount_code_value_snapshot",
+            "created_at",
+            "updated_at",
+        )
+
+    def get_fieldsets(self, request, obj=None):
+        return (
+            ("Order Information", {
+                "fields": (
+                    "order_number",
+                    "status",
+                    "order_type",
+                    "get_customer_name",
+                    "cart",
+                    "created_at",
+                    "updated_at",
+                )
+            }),
+            ("Shipping Information", {
+                "fields": (
+                    "shipping_method",
+                    "shipping_method_name_snapshot",
+                    "estimated_delivery_time_snapshot",
+                    "get_shipping_address_summary",
+                    "shipping_address_snapshot",
+                    "shipping_cost",
+                    "tracking_code",
+                )
+            }),
+            ("Payment Summary", {
+                "fields": (
+                    "total_amount",
+                    "discount_amount",
+                    "final_amount",
+                    "discount_code_snapshot",
+                    "discount_code_type_snapshot",
+                    "discount_code_value_snapshot",
+                )
+            }),
+            ("Internal Note", {
+                "fields": ("internal_note",)
+            }),
+        )
+
+    @admin.display(
+        description="Customer Name",
+        ordering="user__first_name",
+    )
+    def get_customer_name(self, obj):
+        if not obj.user:
+            return "—"
+
+        full_name = (
+            f"{obj.user.first_name} {obj.user.last_name}"
+        ).strip()
+
+        return full_name or obj.user.username or "—"
+
+    @admin.display(
+        description="Customer Phone",
+        ordering="user__phone_number",
+    )
+    def get_customer_phone(self, obj):
+        if not obj.user:
+            return "—"
+
+        return obj.user.phone_number
+
+    @admin.display(description="Shipping Address")
+    def get_shipping_address_summary(self, obj):
+        address = obj.shipping_address
+
+        if not address:
+            return "—"
+
+        return (
+            f"{address.province}, "
+            f"{address.city}, "
+            f"{address.address}, "
+            f"Postal code: {address.postal_code}"
+        )
+
+    def _set_order_status(
+        self,
+        request,
+        queryset,
+        new_status,
+        allowed_statuses,
+    ):
         updated_count = 0
 
         for order in queryset:
@@ -174,12 +248,19 @@ class OrderAdmin(admin.ModelAdmin):
                 continue
 
             order.status = new_status
-            order.save(update_fields=["status", "updated_at"])
+            order.save(
+                update_fields=["status", "updated_at"]
+            )
             updated_count += 1
 
-        self.message_user(request, f"{updated_count} order(s) updated.")
+        self.message_user(
+            request,
+            f"{updated_count} order(s) updated."
+        )
 
-    @admin.action(description="Mark selected orders as in progress")
+    @admin.action(
+        description="Mark selected orders as in progress"
+    )
     def mark_in_progress(self, request, queryset):
         self._set_order_status(
             request,
@@ -188,7 +269,9 @@ class OrderAdmin(admin.ModelAdmin):
             [Order.Status.CONFIRMED],
         )
 
-    @admin.action(description="Mark selected orders as shipped")
+    @admin.action(
+        description="Mark selected orders as shipped"
+    )
     def mark_shipped(self, request, queryset):
         self._set_order_status(
             request,
@@ -197,7 +280,9 @@ class OrderAdmin(admin.ModelAdmin):
             [Order.Status.IN_PROGRESS],
         )
 
-    @admin.action(description="Mark selected orders as delivered")
+    @admin.action(
+        description="Mark selected orders as delivered"
+    )
     def mark_delivered(self, request, queryset):
         self._set_order_status(
             request,
@@ -218,7 +303,20 @@ class ShippingMethodAdmin(admin.ModelAdmin):
 
     list_filter = ("is_active",)
     search_fields = ("name",)
+    def has_module_permission(self, request):
+        return request.user.is_superuser
 
+    def has_view_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_add_permission(self, request):
+        return request.user.is_superuser
+
+    def has_change_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_delete_permission(self, request, obj=None):
+        return request.user.is_superuser
 
 @admin.register(CancellationRequest)
 class CancellationRequestAdmin(admin.ModelAdmin):
@@ -356,7 +454,17 @@ class CancellationRequestAdmin(admin.ModelAdmin):
             obj.reviewed_at = timezone.now()
 
         super().save_model(request, obj, form, change)
+    def has_module_permission(self, request):
+        return request.user.is_superuser
 
+    def has_view_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_change_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_add_permission(self, request):
+        return False
 
 @admin.register(StockReservation)
 class StockReservationAdmin(admin.ModelAdmin):
