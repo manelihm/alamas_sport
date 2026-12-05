@@ -31,6 +31,20 @@ class IsSuperAdmin(BasePermission):
             and request.user.is_superuser
         )
 
+class IsAdminOrSuperAdmin(BasePermission):
+    def has_permission(self, request, view):
+        user = request.user
+
+        return bool(
+            user
+            and user.is_authenticated
+            and user.is_staff
+            and (
+                user.is_superuser
+                or user.role == "admin"
+            )
+        )
+
 @swagger_auto_schema(method='get', operation_summary="List my addresses", 
     responses={200: AddressSerializer(many=True)})
 @api_view(['GET'])
@@ -449,7 +463,7 @@ def feedback_my_delete(request, pk):
     ],
     responses={200: ProductFeedbackSerializer(many=True)})
 @api_view(['GET'])
-@permission_classes([IsAdminUser])
+@permission_classes([IsAdminOrSuperAdmin])
 def feedback_admin_list(request):
     feedbacks = ProductFeedback.objects.all()
     status_filter = request.GET.get('status')
@@ -462,7 +476,7 @@ def feedback_admin_list(request):
 @swagger_auto_schema(method='get', operation_summary="Get feedback detail (admin)",
     responses={200: ProductFeedbackSerializer, 404: "Not found"})
 @api_view(['GET'])
-@permission_classes([IsAdminUser])
+@permission_classes([IsAdminOrSuperAdmin])
 def feedback_admin_detail(request, pk):
     feedback = get_object_or_404(ProductFeedback, pk=pk)
     serializer = ProductFeedbackSerializer(feedback)
@@ -473,7 +487,7 @@ def feedback_admin_detail(request, pk):
     operation_description="Only accessible by admin users.",
     responses={200: ProductFeedbackSerializer, 404: "Not found"})
 @api_view(['PATCH'])
-@permission_classes([IsAdminUser])
+@permission_classes([IsAdminOrSuperAdmin])
 def feedback_approve(request, pk):
     feedback = get_object_or_404(ProductFeedback, pk=pk)
     feedback.status = 'APPROVED'
@@ -485,7 +499,7 @@ def feedback_approve(request, pk):
     operation_description="Only accessible by admin users.",
     responses={200: ProductFeedbackSerializer, 404: "Not found"})
 @api_view(['PATCH'])
-@permission_classes([IsAdminUser])
+@permission_classes([IsAdminOrSuperAdmin])
 def feedback_reject(request, pk):
     feedback = get_object_or_404(ProductFeedback, pk=pk)
     feedback.status = 'REJECTED'
@@ -558,7 +572,7 @@ def product_request_my_delete(request, pk):
     ],
     responses={200: ProductRequestSerializer(many=True)})
 @api_view(['GET'])
-@permission_classes([IsAdminUser])
+@permission_classes([IsAdminOrSuperAdmin])
 def product_request_admin_list(request):
     requests_qs = ProductRequest.objects.all().order_by(
     "-created_at",
@@ -572,7 +586,7 @@ def product_request_admin_list(request):
 @swagger_auto_schema(method='get', operation_summary="Get request detail (admin)", 
     responses={200: ProductRequestSerializer, 404: "Not found"})
 @api_view(['GET'])
-@permission_classes([IsAdminUser])
+@permission_classes([IsAdminOrSuperAdmin])
 def product_request_admin_detail(request, pk):
     product_request = get_object_or_404(ProductRequest, pk=pk)
     serializer = ProductRequestSerializer(product_request)
@@ -583,7 +597,7 @@ def product_request_admin_detail(request, pk):
     request_body=ProductRequestStatusSerializer,
     responses={200: ProductRequestSerializer, 400: "Invalid data", 404: "Not found"})
 @api_view(['PATCH'])
-@permission_classes([IsAdminUser])
+@permission_classes([IsAdminOrSuperAdmin])
 def product_request_change_status(request, pk):
     product_request = get_object_or_404(ProductRequest, pk=pk)
     serializer = ProductRequestStatusSerializer(data=request.data)
