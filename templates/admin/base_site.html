@@ -1,0 +1,21 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}
+    {{ title }} | Alamas Sport Admin
+{% endblock %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet"
+          href="{% static 'app_home/css/admin-theme.css' %}">
+{% endblock %}
+
+{% block branding %}
+<h1 id="site-name">
+    <a href="{% url 'admin:index' %}">
+        ALAMAS SPORT
+        <span class="admin-brand-subtitle">MANAGEMENT PANEL</span>
+    </a>
+</h1>
+{% endblock %}

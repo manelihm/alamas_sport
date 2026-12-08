@@ -1,0 +1,417 @@
+/* =========================================
+   ALAMAS SPORT ADMIN THEME
+   Black / Burgundy / Cream
+========================================= */
+
+:root {
+    --alamas-black: #090909;
+    --alamas-dark: #151515;
+    --alamas-card: #1c1c1e;
+    --alamas-border: #343034;
+    --alamas-burgundy: #a50046;
+    --alamas-burgundy-hover: #c00052;
+    --alamas-cream: #e9d8c3;
+    --alamas-white: #ffffff;
+    --alamas-muted: #aaa2a0;
+}
+
+/* Main background */
+
+html,
+body {
+    background: var(--alamas-black) !important;
+    color: var(--alamas-cream) !important;
+}
+
+/* Header */
+
+#grp-header,
+#header,
+.grp-header {
+    background: var(--alamas-black) !important;
+    border-bottom: 2px solid var(--alamas-burgundy) !important;
+}
+
+#grp-header a,
+#header a,
+.grp-header a {
+    color: var(--alamas-cream) !important;
+}
+
+#site-name a {
+    color: var(--alamas-cream) !important;
+    font-weight: bold;
+    letter-spacing: 1px;
+}
+
+.admin-brand-subtitle {
+    display: block;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--alamas-burgundy);
+}
+
+/* Navigation */
+
+#grp-navigation,
+#grp-context-navigation,
+#grp-breadcrumbs {
+    background: var(--alamas-dark) !important;
+    border-color: var(--alamas-border) !important;
+}
+
+#grp-navigation a,
+#grp-context-navigation a,
+#grp-breadcrumbs a {
+    color: var(--alamas-cream) !important;
+}
+
+#grp-navigation a:hover,
+#grp-context-navigation a:hover {
+    color: var(--alamas-white) !important;
+    background: var(--alamas-burgundy) !important;
+}
+
+/* Main content */
+
+#grp-content,
+#content,
+#content-main {
+    color: var(--alamas-cream);
+}
+
+/* Modules and cards */
+
+.grp-module,
+.module,
+.finance-card {
+    background: var(--alamas-card) !important;
+    border: 1px solid var(--alamas-border) !important;
+    border-radius: 10px !important;
+    color: var(--alamas-cream) !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .25);
+}
+
+.grp-module h2,
+.module caption,
+.finance-card h2 {
+    background: var(--alamas-dark) !important;
+    color: var(--alamas-cream) !important;
+    border-bottom: 1px solid var(--alamas-burgundy) !important;
+}
+
+/* Rows */
+
+.grp-row,
+.module tr {
+    background: var(--alamas-card) !important;
+    border-bottom: 1px solid var(--alamas-border) !important;
+}
+
+.grp-row:hover,
+.module tr:hover {
+    background: #292126 !important;
+}
+
+/* Text and links */
+
+a {
+    color: var(--alamas-cream);
+}
+
+a:hover {
+    color: var(--alamas-burgundy-hover);
+}
+
+.grp-module a,
+.module a {
+    color: var(--alamas-cream);
+}
+
+/* Buttons */
+
+.grp-button,
+input[type="submit"],
+input[type="button"],
+button,
+.button,
+.submit-row input {
+    background: var(--alamas-burgundy) !important;
+    border: 1px solid var(--alamas-burgundy) !important;
+    color: var(--alamas-white) !important;
+    border-radius: 7px !important;
+    padding: 8px 15px;
+    cursor: pointer;
+}
+
+.grp-button:hover,
+input[type="submit"]:hover,
+input[type="button"]:hover,
+button:hover,
+.button:hover,
+.submit-row input:hover {
+    background: var(--alamas-burgundy-hover) !important;
+}
+
+/* Delete buttons */
+
+.deletelink,
+.grp-delete-link a,
+input[name="_delete"] {
+    background: #8f202b !important;
+    color: white !important;
+}
+
+/* Inputs */
+
+input:not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+    background: #111111 !important;
+    color: var(--alamas-cream) !important;
+    border: 1px solid var(--alamas-border) !important;
+    border-radius: 6px !important;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    border-color: var(--alamas-burgundy) !important;
+    outline: none !important;
+    box-shadow: 0 0 0 2px rgba(165, 0, 70, .2) !important;
+}
+
+/* Tables */
+
+.grp-table,
+.results,
+#result_list {
+    background: var(--alamas-card) !important;
+    color: var(--alamas-cream) !important;
+}
+
+.grp-table th,
+.grp-table td,
+#result_list th,
+#result_list td {
+    border-color: var(--alamas-border) !important;
+}
+
+#result_list thead th {
+    background: var(--alamas-dark) !important;
+    color: var(--alamas-cream) !important;
+}
+
+/* Sidebar and filters */
+
+#grp-filters,
+#changelist-filter {
+    background: var(--alamas-dark) !important;
+    color: var(--alamas-cream) !important;
+    border-color: var(--alamas-border) !important;
+}
+
+#grp-filters h2,
+#changelist-filter h2 {
+    background: var(--alamas-burgundy) !important;
+    color: white !important;
+}
+
+/* Messages */
+
+.grp-messages .success,
+.messagelist .success {
+    background: #16452d !important;
+    color: white !important;
+}
+
+.grp-messages .error,
+.messagelist .error {
+    background: #70202a !important;
+    color: white !important;
+}
+
+/* Finance dashboard */
+
+.finance-dashboard {
+    direction: ltr;
+    margin: 20px 0;
+}
+
+.finance-dashboard h1 {
+    color: var(--alamas-cream);
+    font-size: 24px;
+    margin-bottom: 22px;
+}
+
+.finance-dashboard h2 {
+    color: var(--alamas-cream);
+    font-size: 18px;
+    margin-bottom: 18px;
+}
+
+.finance-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.finance-card {
+    padding: 20px;
+    min-width: 0;
+    margin-bottom: 18px;
+}
+
+.finance-card-title,
+.finance-subtitle,
+.finance-muted {
+    color: var(--alamas-muted);
+}
+
+.finance-card-title {
+    font-size: 14px;
+    margin-bottom: 12px;
+}
+
+.finance-number {
+    color: var(--alamas-cream);
+    font-size: 24px;
+    font-weight: bold;
+    overflow-wrap: anywhere;
+}
+
+.finance-unit {
+    font-size: 12px;
+    margin-left: 5px;
+}
+
+.finance-subtitle {
+    font-size: 12px;
+    margin-top: 10px;
+}
+
+.finance-panels {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 18px;
+    margin-bottom: 24px;
+}
+
+.finance-chart-row {
+    display: grid;
+    grid-template-columns: 90px minmax(80px, 1fr);
+    gap: 12px;
+    align-items: center;
+    margin: 15px 0;
+}
+
+.finance-chart-label,
+.finance-chart-value {
+    color: var(--alamas-cream);
+    font-size: 12px;
+}
+
+.finance-bar-bg {
+    height: 13px;
+    background: #343034;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.finance-bar {
+    height: 100%;
+    background: var(--alamas-burgundy);
+    border-radius: 20px;
+}
+
+.finance-growth-number {
+    font-size: 30px;
+    font-weight: bold;
+    margin: 12px 0;
+}
+
+.finance-positive {
+    color: #36bd79;
+}
+
+.finance-negative {
+    color: #ff6262;
+}
+
+.finance-neutral {
+    color: var(--alamas-muted);
+}
+
+.finance-section {
+    margin: 25px 0;
+}
+
+.finance-compare-row {
+    margin: 20px 0;
+}
+
+.finance-compare-label {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: var(--alamas-cream);
+}
+
+.finance-table-wrapper {
+    overflow-x: auto;
+}
+
+.finance-table {
+    width: 100%;
+    border-collapse: collapse;
+    color: var(--alamas-cream);
+}
+
+.finance-table th,
+.finance-table td {
+    padding: 13px;
+    text-align: left;
+    border-bottom: 1px solid var(--alamas-border);
+}
+
+.finance-table th {
+    color: var(--alamas-cream);
+    background: var(--alamas-dark);
+}
+
+.finance-applications {
+    margin-top: 25px;
+}
+
+.finance-applications-content {
+    padding: 12px;
+}
+
+.finance-app-module {
+    margin-bottom: 15px;
+}
+
+.finance-app-row {
+    padding: 12px 15px;
+}
+
+.finance-app-row strong {
+    color: var(--alamas-cream);
+}
+
+@media (max-width: 600px) {
+    .finance-chart-row {
+        grid-template-columns: 70px minmax(60px, 1fr);
+    }
+
+    .finance-number {
+        font-size: 19px;
+    }
+
+    .finance-table {
+        font-size: 12px;
+    }
+}
