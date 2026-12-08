@@ -861,5 +861,104 @@ input[name="_delete"] {
         font-size: 12px;
     }
 }
+/* FINAL SITE MANAGEMENT OVERRIDES */
 
+#content-main .alamas-app-module {
+    display: block !important;
+    width: 100% !important;
+    float: none !important;
+    clear: both !important;
+    margin: 0 0 22px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+    background: #1c1c1e !important;
+    border: 1px solid #55404a !important;
+    border-top: 4px solid #a50046 !important;
+    border-radius: 12px !important;
+}
+
+#content-main .alamas-app-title {
+    display: block !important;
+    padding: 18px 22px !important;
+    background: #292126 !important;
+    color: #f0dfca !important;
+    border-bottom: 1px solid #55404a !important;
+}
+
+#content-main .alamas-model-row {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 20px !important;
+    width: 100% !important;
+    min-height: 68px !important;
+    padding: 14px 22px !important;
+    box-sizing: border-box !important;
+    border-bottom: 1px solid #40343b !important;
+}
+
+#content-main .alamas-model-row:last-child {
+    border-bottom: 0 !important;
+}
+
+#content-main .alamas-model-actions {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    flex-wrap: wrap !important;
+    gap: 12px !important;
+}
+
+#content-main .alamas-model-actions a.alamas-action {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 88px !important;
+    min-height: 39px !important;
+    padding: 8px 15px !important;
+    margin: 0 !important;
+    border-radius: 8px !important;
+    color: #fff !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    text-decoration: none !important;
+    box-sizing: border-box !important;
+}
+
+#content-main .alamas-model-actions a.alamas-add {
+    background: #a50046 !important;
+    border: 1px solid #c00052 !important;
+}
+
+#content-main .alamas-model-actions a.alamas-view {
+    background: #49404b !important;
+    border: 1px solid #75677a !important;
+}
+
+#content-main .alamas-model-actions a.alamas-change {
+    background: #71304f !important;
+    border: 1px solid #a34c73 !important;
+}
+
+#content-main .alamas-model-actions a.alamas-delete {
+    background: #76252d !important;
+    border: 1px solid #b4424b !important;
+}
+
+#content-main .alamas-model-actions a.alamas-action:hover {
+    filter: brightness(1.2) !important;
+}
+
+@media (max-width: 700px) {
+    #content-main .alamas-model-row {
+        align-items: flex-start !important;
+        flex-direction: column !important;
+        gap: 12px !important;
+    }
+
+    #content-main .alamas-model-actions {
+        justify-content: flex-start !important;
+    }
+}
 
