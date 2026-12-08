@@ -110,7 +110,6 @@ class AdminVisitSessionAdmin(
     def get_fields(self, request, obj=None):
         return (
             "user",
-            "session_key",
             "started_at",
             "last_activity_at",
             "ended_at",

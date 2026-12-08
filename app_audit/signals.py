@@ -14,7 +14,7 @@ from django.dispatch import receiver
 from django.utils import timezone
 
 from .models import AdminVisitSession, AuditEvent
-
+from .context import hash_session_key
 
 SENSITIVE_FIELD_PARTS = (
     "password",
@@ -28,6 +28,7 @@ SENSITIVE_FIELD_PARTS = (
     "cookie",
     "api_key",
     "private_key",
+    "code_hash",
 )
 
 
@@ -113,7 +114,7 @@ def _create_event(
             else ""
         ),
         object_repr=(
-            str(instance)[:500]
+            f"{instance._meta.verbose_name} #{instance.pk}"
             if instance is not None
             else ""
         ),
@@ -328,12 +329,13 @@ def log_admin_login(sender, request, user, **kwargs):
         return
 
     now = timezone.now()
-    session_key = request.session.session_key
+    raw_session_key = request.session.session_key
 
-    if not session_key:
+    if not raw_session_key:
         request.session.save()
-        session_key = request.session.session_key
+        raw_session_key = request.session.session_key
 
+    session_key = hash_session_key(raw_session_key)
     if session_key:
         AdminVisitSession.objects.create(
             user=user,
@@ -363,11 +365,13 @@ def log_admin_logout(sender, request, user, **kwargs):
         return
 
     now = timezone.now()
-    session_key = (
+    raw_session_key = (
         request.session.session_key
         if request
         else None
     )
+
+    session_key = hash_session_key(raw_session_key)
 
     if session_key:
         AdminVisitSession.objects.filter(

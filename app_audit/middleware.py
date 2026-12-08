@@ -3,7 +3,7 @@ from datetime import timedelta
 from django.db.models import F
 from django.utils import timezone
 
-from .context import current_audit_request
+from .context import current_audit_request, hash_session_key
 from .models import AdminVisitSession, AuditEvent
 
 
@@ -55,10 +55,12 @@ class AdminAuditMiddleware:
         if not request.session.session_key:
             request.session.save()
 
-        session_key = request.session.session_key
+        raw_session_key = request.session.session_key
 
-        if not session_key:
+        if not raw_session_key:
             return
+
+        session_key = hash_session_key(raw_session_key)
 
         session = (
             AdminVisitSession.objects.filter(
