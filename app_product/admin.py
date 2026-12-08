@@ -163,13 +163,36 @@ class ProductAdminForm(forms.ModelForm):
         return category
 @admin.action(description="Activate selected categories")
 def activate_categories(modeladmin, request, queryset):
-    queryset.update(is_active=True)
+
+    updated_count = 0
+
+    for category in queryset:
+        if not category.is_active:
+            category.is_active = True
+            category.save(update_fields=["is_active"])
+            updated_count += 1
+
+    modeladmin.message_user(
+        request,
+        f"{updated_count} category(s) activated.",
+    )
 
 
 @admin.action(description="Deactivate selected categories")
 def deactivate_categories(modeladmin, request, queryset):
-    queryset.update(is_active=False)
 
+    updated_count = 0
+
+    for category in queryset:
+        if category.is_active:
+            category.is_active = False
+            category.save(update_fields=["is_active"])
+            updated_count += 1
+
+    modeladmin.message_user(
+        request,
+        f"{updated_count} category(s) deactivated.",
+    )
 
 class ProductImageInline(nested_admin.NestedTabularInline):
     model = ProductImage

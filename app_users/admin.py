@@ -139,17 +139,111 @@ class FavoriteAdmin(SuperAdminOnlyMixin, admin.ModelAdmin):
 
 @admin.action(description="Approve selected feedback")
 def approve_feedback(modeladmin, request, queryset):
-    queryset.update(
-        status=ProductFeedback.Status.APPROVED,
-        updated_at=timezone.now(),
+
+    updated_count = 0
+
+    for item in queryset:
+        if item.status != ProductFeedback.Status.APPROVED:
+            item.status = ProductFeedback.Status.APPROVED
+            item.updated_at = timezone.now()
+
+            item.save(
+                update_fields=["status", "updated_at"]
+            )
+
+            updated_count += 1
+
+    modeladmin.message_user(
+        request,
+        f"{updated_count} feedback item(s) approved.",
     )
 
 
 @admin.action(description="Reject selected feedback")
 def reject_feedback(modeladmin, request, queryset):
-    queryset.update(
-        status=ProductFeedback.Status.REJECTED,
-        updated_at=timezone.now(),
+
+    updated_count = 0
+
+    for item in queryset:
+        if item.status != ProductFeedback.Status.REJECTED:
+            item.status = ProductFeedback.Status.REJECTED
+            item.updated_at = timezone.now()
+
+            item.save(
+                update_fields=["status", "updated_at"]
+            )
+
+            updated_count += 1
+
+    modeladmin.message_user(
+        request,
+        f"{updated_count} feedback item(s) rejected.",
+    )
+
+
+@admin.action(description="Mark selected requests as in review")
+def mark_requests_in_review(modeladmin, request, queryset):
+
+    updated_count = 0
+
+    for item in queryset:
+        if item.status != ProductRequest.Status.IN_REVIEW:
+            item.status = ProductRequest.Status.IN_REVIEW
+            item.updated_at = timezone.now()
+
+            item.save(
+                update_fields=["status", "updated_at"]
+            )
+
+            updated_count += 1
+
+    modeladmin.message_user(
+        request,
+        f"{updated_count} request(s) moved to review.",
+    )
+
+
+@admin.action(description="Approve selected product requests")
+def approve_product_requests(modeladmin, request, queryset):
+
+    updated_count = 0
+
+    for item in queryset:
+        if item.status != ProductRequest.Status.APPROVED:
+            item.status = ProductRequest.Status.APPROVED
+            item.updated_at = timezone.now()
+
+            item.save(
+                update_fields=["status", "updated_at"]
+            )
+
+            updated_count += 1
+
+    modeladmin.message_user(
+        request,
+        f"{updated_count} product request(s) approved.",
+    )
+
+
+@admin.action(description="Reject selected product requests")
+def reject_product_requests(modeladmin, request, queryset):
+
+    updated_count = 0
+
+    for item in queryset:
+        if item.status != ProductRequest.Status.REJECTED:
+            item.status = ProductRequest.Status.REJECTED
+            item.updated_at = timezone.now()
+
+            item.save(
+                update_fields=["status", "updated_at"]
+            )
+
+            updated_count += 1
+
+    modeladmin.message_user(
+        request,
+        f"{updated_count} product request(s) rejected.",
     )
 
 
@@ -249,28 +343,6 @@ class ProductFeedbackAdmin(AdminModerationMixin, admin.ModelAdmin):
         )
 
 
-@admin.action(description="Mark selected requests as in review")
-def mark_requests_in_review(modeladmin, request, queryset):
-    queryset.update(
-        status=ProductRequest.Status.IN_REVIEW,
-        updated_at=timezone.now(),
-    )
-
-
-@admin.action(description="Approve selected product requests")
-def approve_product_requests(modeladmin, request, queryset):
-    queryset.update(
-        status=ProductRequest.Status.APPROVED,
-        updated_at=timezone.now(),
-    )
-
-
-@admin.action(description="Reject selected product requests")
-def reject_product_requests(modeladmin, request, queryset):
-    queryset.update(
-        status=ProductRequest.Status.REJECTED,
-        updated_at=timezone.now(),
-    )
 
 
 @admin.register(ProductRequest)

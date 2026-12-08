@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt',
     'rest_framework_simplejwt.token_blacklist',
     'app_auth',
+    'app_audit.apps.AuditConfig',
     'app_home',
     'app_product',
     'app_users',
@@ -53,6 +54,7 @@ INSTALLED_APPS = [
     'app_order',
     'app_payment',
     'django.contrib.humanize',
+    
 
     
 ]
@@ -64,6 +66,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'app_audit.middleware.AdminAuditMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
