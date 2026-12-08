@@ -961,4 +961,52 @@ input[name="_delete"] {
         justify-content: flex-start !important;
     }
 }
+/* ADMIN TABLES - BLACK BACKGROUND, CREAM TEXT */
 
+#result_list,
+#result_list tbody,
+#result_list tr,
+.results,
+.results table {
+    background-color: #111111 !important;
+    color: #f0dfca !important;
+}
+
+#result_list th,
+#result_list td,
+.results th,
+.results td {
+    background-color: #191719 !important;
+    color: #f0dfca !important;
+    border: 1px solid #493b42 !important;
+    padding: 10px 12px !important;
+}
+
+#result_list thead th,
+.results thead th {
+    background-color: #292126 !important;
+    color: #f0dfca !important;
+    font-weight: bold !important;
+}
+
+#result_list tbody tr:nth-child(even) td,
+.results tbody tr:nth-child(even) td {
+    background-color: #211e20 !important;
+    color: #f0dfca !important;
+}
+
+#result_list tbody tr:hover td,
+.results tbody tr:hover td {
+    background-color: #332b30 !important;
+    color: #f0dfca !important;
+}
+
+#result_list td a,
+.results td a {
+    color: #f0dfca !important;
+}
+
+#result_list input,
+.results input {
+    accent-color: #a50046;
+}
