@@ -45,6 +45,15 @@ class CategorySerializer(serializers.ModelSerializer):
         )
 
         if name is not None:
+            name = name.strip()
+
+            if not name:
+                raise serializers.ValidationError({
+                    "name": "Category name cannot be empty."
+                })
+
+            attrs["name"] = name
+
             duplicates = Category.objects.filter(
                 name__iexact=name,
                 parent=parent,
