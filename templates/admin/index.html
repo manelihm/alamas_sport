@@ -188,90 +188,222 @@
     {% endif %}
 
 
-    <!-- SITE MANAGEMENT -->
+<!-- SITE MANAGEMENT -->
+<style>
+#content-main .alamas-applications {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 35px 0 !important;
+    clear: both !important;
+    box-sizing: border-box !important;
+}
 
-    <section class="alamas-applications">
+#content-main .alamas-applications-heading {
+    margin-bottom: 22px !important;
+}
 
-        <header class="alamas-applications-heading">
-            <h2>Site Management</h2>
-            <p>Manage users, orders, payments, products and website content.</p>
-        </header>
+#content-main .alamas-applications-heading h2 {
+    color: #f0dfca !important;
+    font-size: 24px !important;
+    font-weight: 800 !important;
+    margin: 0 0 8px !important;
+}
 
-        {% if app_list %}
+#content-main .alamas-applications-heading p {
+    color: #c0b2a7 !important;
+    font-size: 14px !important;
+}
 
-            {% for app in app_list %}
+#content-main .alamas-app-module {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    float: none !important;
+    clear: both !important;
+    margin: 0 0 22px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+    background: #1c1c1e !important;
+    border: 1px solid #55404a !important;
+    border-top: 4px solid #a50046 !important;
+    border-radius: 12px !important;
+    box-shadow: 0 5px 18px rgba(0,0,0,.3) !important;
+}
 
-                <section class="alamas-app-module">
+#content-main .alamas-app-title {
+    display: block !important;
+    padding: 18px 22px !important;
+    margin: 0 !important;
+    background: #292126 !important;
+    color: #f0dfca !important;
+    border-bottom: 1px solid #55404a !important;
+    font-size: 18px !important;
+    font-weight: 800 !important;
+}
 
-                    <header class="alamas-app-title">
-                        {% if app.app_url %}
-                            <a href="{{ app.app_url }}">{{ app.name }}</a>
-                        {% else %}
-                            {{ app.name }}
-                        {% endif %}
-                    </header>
+#content-main .alamas-app-title a {
+    color: #f0dfca !important;
+    text-decoration: none !important;
+}
 
-                    <div class="alamas-app-models">
+#content-main .alamas-app-models {
+    display: block !important;
+    width: 100% !important;
+}
 
-                        {% for model in app.models %}
+#content-main .alamas-model-row {
+    display: grid !important;
+    grid-template-columns: minmax(180px, 1fr) auto !important;
+    align-items: center !important;
+    gap: 20px !important;
+    width: 100% !important;
+    min-height: 70px !important;
+    padding: 14px 22px !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    border-bottom: 1px solid #40343b !important;
+    background: #1c1c1e !important;
+}
 
-                            <div class="alamas-model-row">
+#content-main .alamas-model-row:last-child {
+    border-bottom: 0 !important;
+}
 
-                                <div class="alamas-model-name">
-                                    {% if model.admin_url %}
-                                        <a href="{{ model.admin_url }}">{{ model.name }}</a>
-                                    {% else %}
-                                        <span>{{ model.name }}</span>
-                                    {% endif %}
-                                </div>
+#content-main .alamas-model-row:hover {
+    background: #292126 !important;
+}
 
-                                <div class="alamas-model-actions">
+#content-main .alamas-model-name {
+    display: block !important;
+    color: #f0dfca !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    line-height: 1.7 !important;
+}
 
-                                    {% if model.perms.add and model.add_url %}
-                                        <a class="alamas-action alamas-add"
-                                           href="{{ model.add_url }}">Add</a>
-                                    {% endif %}
+#content-main .alamas-model-name a {
+    color: #f0dfca !important;
+    text-decoration: none !important;
+}
 
-                                    {% if model.perms.view and model.admin_url %}
-                                        <a class="alamas-action alamas-view"
-                                           href="{{ model.admin_url }}">View</a>
-                                    {% endif %}
+#content-main .alamas-model-actions {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    flex-wrap: wrap !important;
+    gap: 12px !important;
+}
 
-                                    {% if model.perms.change and model.admin_url %}
-                                        <a class="alamas-action alamas-change"
-                                           href="{{ model.admin_url }}">Change</a>
-                                    {% endif %}
+#content-main .alamas-model-actions a.alamas-action {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 88px !important;
+    min-height: 39px !important;
+    padding: 8px 15px !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    border: 1px solid transparent !important;
+    border-radius: 8px !important;
+    color: #fff !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    text-decoration: none !important;
+    line-height: 1.4 !important;
+    box-shadow: 0 2px 6px rgba(0,0,0,.25) !important;
+}
 
-                                    {% if model.perms.delete and model.admin_url %}
-                                        <a class="alamas-action alamas-delete"
-                                           href="{{ model.admin_url }}"
-                                           title="Open the model list to select records for deletion">
-                                           Delete
-                                        </a>
-                                    {% endif %}
+#content-main .alamas-model-actions a.alamas-add {
+    background: #a50046 !important;
+    border-color: #c00052 !important;
+}
 
-                                </div>
+#content-main .alamas-model-actions a.alamas-view {
+    background: #49404b !important;
+    border-color: #75677a !important;
+}
 
+#content-main .alamas-model-actions a.alamas-change {
+    background: #71304f !important;
+    border-color: #a34c73 !important;
+}
+
+#content-main .alamas-model-actions a.alamas-delete {
+    background: #76252d !important;
+    border-color: #b4424b !important;
+}
+
+#content-main .alamas-model-actions a.alamas-action:hover {
+    filter: brightness(1.25) !important;
+    transform: translateY(-1px) !important;
+}
+
+@media (max-width: 700px) {
+    #content-main .alamas-model-row {
+        grid-template-columns: 1fr !important;
+        gap: 12px !important;
+    }
+
+    #content-main .alamas-model-actions {
+        justify-content: flex-start !important;
+    }
+}
+</style>
+
+<section class="alamas-applications">
+    <header class="alamas-applications-heading">
+        <h2>Site Management</h2>
+        <p>Manage users, orders, payments, products and website content.</p>
+    </header>
+
+    {% if app_list %}
+        {% for app in app_list %}
+            <section class="alamas-app-module">
+                <header class="alamas-app-title">
+                    {% if app.app_url %}
+                        <a href="{{ app.app_url }}">{{ app.name }}</a>
+                    {% else %}
+                        {{ app.name }}
+                    {% endif %}
+                </header>
+
+                <div class="alamas-app-models">
+                    {% for model in app.models %}
+                        <div class="alamas-model-row">
+                            <div class="alamas-model-name">
+                                {% if model.admin_url %}
+                                    <a href="{{ model.admin_url }}">{{ model.name }}</a>
+                                {% else %}
+                                    <span>{{ model.name }}</span>
+                                {% endif %}
                             </div>
 
-                        {% endfor %}
+                            <div class="alamas-model-actions">
+                                {% if model.perms.add and model.add_url %}
+                                    <a class="alamas-action alamas-add" href="{{ model.add_url }}">Add</a>
+                                {% endif %}
 
-                    </div>
+                                {% if model.perms.view and model.admin_url %}
+                                    <a class="alamas-action alamas-view" href="{{ model.admin_url }}">View</a>
+                                {% endif %}
 
-                </section>
+                                {% if model.perms.change and model.admin_url %}
+                                    <a class="alamas-action alamas-change" href="{{ model.admin_url }}">Change</a>
+                                {% endif %}
 
-            {% endfor %}
-
-        {% else %}
-
-            <p class="alamas-no-permission">
-                You don't have permission to view or edit anything.
-            </p>
-
-        {% endif %}
-
-    </section>
-
-</div>
-
-{% endblock %}
+                                {% if model.perms.delete and model.admin_url %}
+                                    <a class="alamas-action alamas-delete" href="{{ model.admin_url }}">Delete</a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endfor %}
+    {% else %}
+        <p class="alamas-no-permission">You don't have permission to view or edit anything.</p>
+    {% endif %}
+</section>
