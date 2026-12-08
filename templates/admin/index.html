@@ -6,86 +6,132 @@
 <div id="content-main">
 
     {% if admin_dashboard %}
-    <div class="finance-dashboard">
 
-        <h1>داشبورد مالی</h1>
+    <section class="finance-dashboard">
+
+        <h1 class="finance-page-title">داشبورد مالی</h1>
+
+        <!-- FINANCIAL SUMMARY -->
 
         <div class="finance-grid">
 
             <div class="finance-card">
-                <div class="finance-card-title">Total Sales - Last 7 Days</div>
+                <div class="finance-card-title">
+                    Total Sales - Last 7 Days
+                </div>
                 <div class="finance-number">
                     {{ admin_dashboard.weekly_total|intcomma }}
                     <span class="finance-unit">IRR</span>
                 </div>
-                <div class="finance-subtitle">Successful payments only</div>
+                <div class="finance-subtitle">
+                    Successful payments only
+                </div>
             </div>
 
             <div class="finance-card">
-                <div class="finance-card-title">Total Sales - Current Month</div>
+                <div class="finance-card-title">
+                    Total Sales - Current Month
+                </div>
                 <div class="finance-number">
                     {{ admin_dashboard.current_month_total|intcomma }}
                     <span class="finance-unit">IRR</span>
                 </div>
-                <div class="finance-subtitle">From the first day of this month until today</div>
+                <div class="finance-subtitle">
+                    From the first day of this month until today
+                </div>
             </div>
 
             <div class="finance-card">
-                <div class="finance-card-title">Previous Month - Same Period</div>
+                <div class="finance-card-title">
+                    Previous Month - Same Period
+                </div>
                 <div class="finance-number">
                     {{ admin_dashboard.previous_period_total|intcomma }}
                     <span class="finance-unit">IRR</span>
                 </div>
                 <div class="finance-subtitle">
-                    First {{ admin_dashboard.comparison_days }} days of previous month
+                    First {{ admin_dashboard.comparison_days }}
+                    days of previous month
                 </div>
             </div>
 
         </div>
+
+        <!-- SALES CHARTS -->
 
         <div class="finance-panels">
 
             <div class="finance-card">
+
                 <h2>Weekly Sales Chart</h2>
 
                 {% for item in admin_dashboard.weekly_chart %}
+
                 <div class="finance-chart-row">
-                    <div class="finance-chart-label">{{ item.label }}</div>
+
+                    <div class="finance-chart-label">
+                        {{ item.label }}
+                    </div>
+
                     <div class="finance-bar-area">
+
                         <div class="finance-bar-bg">
-                            <div class="finance-bar" style="width: {{ item.width }}%;"></div>
+                            <div class="finance-bar"
+                                 style="width: {{ item.width }}%;">
+                            </div>
                         </div>
+
                         <div class="finance-chart-value">
                             {{ item.total|intcomma }} IRR
                         </div>
+
                     </div>
+
                 </div>
+
                 {% empty %}
                 <p class="finance-muted">No weekly sales data.</p>
                 {% endfor %}
+
             </div>
 
             <div class="finance-card">
+
                 <h2>Monthly Sales Chart</h2>
 
                 {% for item in admin_dashboard.monthly_chart %}
+
                 <div class="finance-chart-row">
-                    <div class="finance-chart-label">{{ item.label }}</div>
+
+                    <div class="finance-chart-label">
+                        {{ item.label }}
+                    </div>
+
                     <div class="finance-bar-area">
+
                         <div class="finance-bar-bg">
-                            <div class="finance-bar" style="width: {{ item.width }}%;"></div>
+                            <div class="finance-bar"
+                                 style="width: {{ item.width }}%;">
+                            </div>
                         </div>
+
                         <div class="finance-chart-value">
                             {{ item.total|intcomma }} IRR
                         </div>
+
                     </div>
+
                 </div>
+
                 {% empty %}
                 <p class="finance-muted">No monthly sales data.</p>
                 {% endfor %}
+
             </div>
 
         </div>
+
+        <!-- MONTHLY GROWTH -->
 
         <div class="finance-card finance-section">
 
@@ -107,8 +153,10 @@
                         finance-neutral
                     {% endif %}
                 ">
+
                     {% if admin_dashboard.growth_amount > 0 %}+{% endif %}
                     {{ admin_dashboard.growth_percent|floatformat:2 }}%
+
                 </div>
 
                 <p>
@@ -131,37 +179,51 @@
             {% endif %}
 
             <div class="finance-compare-row">
+
                 <div class="finance-compare-label">
                     <strong>Current Month</strong>
-                    <span>{{ admin_dashboard.current_month_total|intcomma }} IRR</span>
+                    <span>
+                        {{ admin_dashboard.current_month_total|intcomma }} IRR
+                    </span>
                 </div>
+
                 <div class="finance-bar-bg">
                     <div class="finance-bar"
                          style="width: {{ admin_dashboard.current_month_width }}%;">
                     </div>
                 </div>
+
             </div>
 
             <div class="finance-compare-row">
+
                 <div class="finance-compare-label">
                     <strong>Previous Month - Same Period</strong>
-                    <span>{{ admin_dashboard.previous_period_total|intcomma }} IRR</span>
+                    <span>
+                        {{ admin_dashboard.previous_period_total|intcomma }} IRR
+                    </span>
                 </div>
+
                 <div class="finance-bar-bg">
                     <div class="finance-bar"
                          style="width: {{ admin_dashboard.previous_month_width }}%;">
                     </div>
                 </div>
+
             </div>
 
         </div>
+
+        <!-- RECENT PAYMENTS -->
 
         <div class="finance-card finance-section">
 
             <h2>Recent Successful Payments</h2>
 
             <div class="finance-table-wrapper">
+
                 <table class="finance-table">
+
                     <thead>
                         <tr>
                             <th>Order Number</th>
@@ -171,84 +233,48 @@
                     </thead>
 
                     <tbody>
+
                         {% for payment in admin_dashboard.recent_payments %}
+
                         <tr>
                             <td>{{ payment.order.order_number }}</td>
                             <td>{{ payment.amount|intcomma }} IRR</td>
                             <td>{{ payment.paid_at|date:"Y-m-d H:i" }}</td>
                         </tr>
+
                         {% empty %}
+
                         <tr>
-                            <td colspan="3">No successful payments found.</td>
+                            <td colspan="3">
+                                No successful payments found.
+                            </td>
                         </tr>
+
                         {% endfor %}
+
                     </tbody>
+
                 </table>
+
             </div>
 
         </div>
 
-    </div>
+    </section>
+
     {% endif %}
 
-    <!-- GRAPPELLI APPLICATION LIST -->
+    <!-- STANDARD DJANGO / GRAPPELLI APPLICATION LIST -->
 
     {% if app_list %}
 
-    <div class="grp-module finance-applications">
-        <h2>Administration</h2>
-
-        <div class="finance-applications-content">
-
-            {% for app in app_list %}
-
-            <div class="grp-module finance-app-module"
-                 id="app_{{ app.app_label|lower }}">
-
-                <h2>
-                    <a href="{{ app.app_url }}" class="grp-section">
-                        {{ app.name }}
-                    </a>
-                </h2>
-
-                {% for model in app.models %}
-
-                <div class="grp-row finance-app-row"
-                     id="model-{{ model.object_name|lower }}">
-
-                    {% if model.admin_url %}
-                    <a href="{{ model.admin_url }}">
-                        <strong>{{ model.name }}</strong>
-                    </a>
-                    {% else %}
-                    <strong>{{ model.name }}</strong>
-                    {% endif %}
-
-                    {% if model.add_url %}
-                    <ul class="grp-actions">
-                        <li class="grp-icon grp-add-link">
-                            <a href="{{ model.add_url }}"
-                               title="{% translate 'Add' %}">&nbsp;</a>
-                        </li>
-                    </ul>
-                    {% endif %}
-
-                </div>
-
-                {% endfor %}
-
-            </div>
-
-            {% endfor %}
-
-        </div>
-    </div>
+        {% include "admin/app_list.html" with app_list=app_list show_changelinks=True %}
 
     {% else %}
 
-    <p>
-        {% translate "You don't have permission to view or edit anything." %}
-    </p>
+        <p>
+            {% translate "You don't have permission to view or edit anything." %}
+        </p>
 
     {% endif %}
 

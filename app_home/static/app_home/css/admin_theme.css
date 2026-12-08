@@ -1,5 +1,5 @@
 /* =========================================
-   ALAMAS SPORT ADMIN THEME
+   ALAMAS SPORT ADMIN
    Black / Burgundy / Cream
 ========================================= */
 
@@ -7,7 +7,7 @@
     --alamas-black: #090909;
     --alamas-dark: #151515;
     --alamas-card: #1c1c1e;
-    --alamas-border: #343034;
+    --alamas-border: #383238;
     --alamas-burgundy: #a50046;
     --alamas-burgundy-hover: #c00052;
     --alamas-cream: #e9d8c3;
@@ -15,7 +15,9 @@
     --alamas-muted: #aaa2a0;
 }
 
-/* Main background */
+/* =========================================
+   GLOBAL
+========================================= */
 
 html,
 body {
@@ -23,7 +25,27 @@ body {
     color: var(--alamas-cream) !important;
 }
 
-/* Header */
+#grp-page,
+#grp-content,
+#content,
+#content-main {
+    background: var(--alamas-black) !important;
+    color: var(--alamas-cream) !important;
+}
+
+#grp-content {
+    min-height: 100vh;
+}
+
+#content-main {
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+}
+
+/* =========================================
+   HEADER
+========================================= */
 
 #grp-header,
 #header,
@@ -38,20 +60,28 @@ body {
     color: var(--alamas-cream) !important;
 }
 
+#site-name {
+    margin: 0;
+}
+
 #site-name a {
     color: var(--alamas-cream) !important;
-    font-weight: bold;
+    font-weight: 700;
     letter-spacing: 1px;
+    text-decoration: none;
 }
 
 .admin-brand-subtitle {
     display: block;
+    margin-top: 3px;
+    color: var(--alamas-burgundy) !important;
     font-size: 10px;
     letter-spacing: 2px;
-    color: var(--alamas-burgundy);
 }
 
-/* Navigation */
+/* =========================================
+   NAVIGATION
+========================================= */
 
 #grp-navigation,
 #grp-context-navigation,
@@ -72,48 +102,15 @@ body {
     background: var(--alamas-burgundy) !important;
 }
 
-/* Main content */
+/* =========================================
+   TYPOGRAPHY
+========================================= */
 
-#grp-content,
-#content,
-#content-main {
+#grp-content h1,
+#grp-content h2,
+#grp-content h3 {
     color: var(--alamas-cream);
 }
-
-/* Modules and cards */
-
-.grp-module,
-.module,
-.finance-card {
-    background: var(--alamas-card) !important;
-    border: 1px solid var(--alamas-border) !important;
-    border-radius: 10px !important;
-    color: var(--alamas-cream) !important;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, .25);
-}
-
-.grp-module h2,
-.module caption,
-.finance-card h2 {
-    background: var(--alamas-dark) !important;
-    color: var(--alamas-cream) !important;
-    border-bottom: 1px solid var(--alamas-burgundy) !important;
-}
-
-/* Rows */
-
-.grp-row,
-.module tr {
-    background: var(--alamas-card) !important;
-    border-bottom: 1px solid var(--alamas-border) !important;
-}
-
-.grp-row:hover,
-.module tr:hover {
-    background: #292126 !important;
-}
-
-/* Text and links */
 
 a {
     color: var(--alamas-cream);
@@ -123,14 +120,43 @@ a:hover {
     color: var(--alamas-burgundy-hover);
 }
 
-.grp-module a,
-.module a {
+/* =========================================
+   GRAPPELLI MODULES
+========================================= */
+
+.grp-module {
+    background: var(--alamas-card) !important;
+    border: 1px solid var(--alamas-border) !important;
+    border-radius: 9px;
+    color: var(--alamas-cream) !important;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, .2);
+}
+
+.grp-module h2,
+.grp-module h3 {
+    background: var(--alamas-dark) !important;
+    color: var(--alamas-cream) !important;
+    border-bottom: 1px solid var(--alamas-burgundy) !important;
+}
+
+.grp-module a {
     color: var(--alamas-cream);
 }
 
-/* Buttons */
+.grp-row {
+    border-color: var(--alamas-border) !important;
+}
+
+.grp-row:hover {
+    background: #292126 !important;
+}
+
+/* =========================================
+   BUTTONS
+========================================= */
 
 .grp-button,
+.grp-submit-row input,
 input[type="submit"],
 input[type="button"],
 button,
@@ -140,7 +166,6 @@ button,
     border: 1px solid var(--alamas-burgundy) !important;
     color: var(--alamas-white) !important;
     border-radius: 7px !important;
-    padding: 8px 15px;
     cursor: pointer;
 }
 
@@ -153,8 +178,6 @@ button:hover,
     background: var(--alamas-burgundy-hover) !important;
 }
 
-/* Delete buttons */
-
 .deletelink,
 .grp-delete-link a,
 input[name="_delete"] {
@@ -162,7 +185,9 @@ input[name="_delete"] {
     color: white !important;
 }
 
-/* Inputs */
+/* =========================================
+   FORM FIELDS
+========================================= */
 
 input:not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]),
 select,
@@ -181,28 +206,41 @@ textarea:focus {
     box-shadow: 0 0 0 2px rgba(165, 0, 70, .2) !important;
 }
 
-/* Tables */
+/* =========================================
+   TABLES
+========================================= */
 
+#result_list,
 .grp-table,
-.results,
-#result_list {
+.results {
     background: var(--alamas-card) !important;
     color: var(--alamas-cream) !important;
 }
 
-.grp-table th,
-.grp-table td,
 #result_list th,
-#result_list td {
+#result_list td,
+.grp-table th,
+.grp-table td {
     border-color: var(--alamas-border) !important;
 }
 
-#result_list thead th {
+#result_list thead th,
+.grp-table thead th {
     background: var(--alamas-dark) !important;
     color: var(--alamas-cream) !important;
 }
 
-/* Sidebar and filters */
+#result_list tbody tr:nth-child(even) {
+    background: #181719 !important;
+}
+
+#result_list tbody tr:hover {
+    background: #292126 !important;
+}
+
+/* =========================================
+   FILTERS
+========================================= */
 
 #grp-filters,
 #changelist-filter {
@@ -214,10 +252,12 @@ textarea:focus {
 #grp-filters h2,
 #changelist-filter h2 {
     background: var(--alamas-burgundy) !important;
-    color: white !important;
+    color: var(--alamas-white) !important;
 }
 
-/* Messages */
+/* =========================================
+   MESSAGES
+========================================= */
 
 .grp-messages .success,
 .messagelist .success {
@@ -231,88 +271,118 @@ textarea:focus {
     color: white !important;
 }
 
-/* Finance dashboard */
+/* =========================================
+   FINANCE DASHBOARD
+========================================= */
 
 .finance-dashboard {
+    display: block;
+    width: 100%;
+    margin: 20px 0 30px;
+    color: var(--alamas-cream);
     direction: ltr;
-    margin: 20px 0;
+    box-sizing: border-box;
 }
 
-.finance-dashboard h1 {
-    color: var(--alamas-cream);
-    font-size: 24px;
-    margin-bottom: 22px;
+.finance-page-title {
+    direction: rtl;
+    text-align: right;
+    color: var(--alamas-cream) !important;
+    font-size: 25px;
+    font-weight: 700;
+    margin: 0 0 22px;
 }
 
 .finance-dashboard h2 {
-    color: var(--alamas-cream);
+    color: var(--alamas-cream) !important;
     font-size: 18px;
-    margin-bottom: 18px;
+    font-weight: 700;
+    margin: 0 0 18px;
 }
+
+/* Summary cards */
 
 .finance-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
-    margin-bottom: 24px;
+    margin-bottom: 20px;
 }
 
 .finance-card {
-    padding: 20px;
+    display: block;
     min-width: 0;
+    box-sizing: border-box;
+    padding: 20px;
     margin-bottom: 18px;
-}
-
-.finance-card-title,
-.finance-subtitle,
-.finance-muted {
-    color: var(--alamas-muted);
+    background: var(--alamas-card) !important;
+    border: 1px solid var(--alamas-border);
+    border-top: 3px solid var(--alamas-burgundy);
+    border-radius: 10px;
+    color: var(--alamas-cream) !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .25);
 }
 
 .finance-card-title {
+    color: var(--alamas-muted);
     font-size: 14px;
+    line-height: 1.6;
     margin-bottom: 12px;
 }
 
 .finance-number {
     color: var(--alamas-cream);
     font-size: 24px;
-    font-weight: bold;
+    line-height: 1.5;
+    font-weight: 700;
     overflow-wrap: anywhere;
 }
 
 .finance-unit {
+    color: var(--alamas-muted);
     font-size: 12px;
-    margin-left: 5px;
+    font-weight: 400;
 }
 
 .finance-subtitle {
+    color: var(--alamas-muted);
     font-size: 12px;
     margin-top: 10px;
 }
 
+/* Charts */
+
 .finance-panels {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 18px;
-    margin-bottom: 24px;
+    margin-bottom: 20px;
 }
 
 .finance-chart-row {
     display: grid;
-    grid-template-columns: 90px minmax(80px, 1fr);
-    gap: 12px;
+    grid-template-columns: 90px minmax(0, 1fr);
     align-items: center;
+    gap: 12px;
     margin: 15px 0;
 }
 
-.finance-chart-label,
-.finance-chart-value {
+.finance-chart-label {
     color: var(--alamas-cream);
     font-size: 12px;
+    white-space: nowrap;
+}
+
+.finance-bar-area {
+    display: grid;
+    grid-template-columns: minmax(50px, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
 }
 
 .finance-bar-bg {
+    width: 100%;
     height: 13px;
     background: #343034;
     border-radius: 20px;
@@ -323,28 +393,41 @@ textarea:focus {
     height: 100%;
     background: var(--alamas-burgundy);
     border-radius: 20px;
+    transition: width .3s ease;
 }
+
+.finance-chart-value {
+    color: var(--alamas-cream);
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+/* Growth */
 
 .finance-growth-number {
     font-size: 30px;
-    font-weight: bold;
+    font-weight: 700;
     margin: 12px 0;
 }
 
 .finance-positive {
-    color: #36bd79;
+    color: #36bd79 !important;
 }
 
 .finance-negative {
-    color: #ff6262;
+    color: #ff6262 !important;
 }
 
 .finance-neutral {
-    color: var(--alamas-muted);
+    color: var(--alamas-muted) !important;
+}
+
+.finance-muted {
+    color: var(--alamas-muted) !important;
 }
 
 .finance-section {
-    margin: 25px 0;
+    margin: 20px 0;
 }
 
 .finance-compare-row {
@@ -354,18 +437,23 @@ textarea:focus {
 .finance-compare-label {
     display: flex;
     justify-content: space-between;
+    align-items: center;
     gap: 12px;
     margin-bottom: 8px;
-    font-size: 13px;
     color: var(--alamas-cream);
+    font-size: 13px;
 }
 
+/* Payments table */
+
 .finance-table-wrapper {
+    width: 100%;
     overflow-x: auto;
 }
 
 .finance-table {
     width: 100%;
+    min-width: 500px;
     border-collapse: collapse;
     color: var(--alamas-cream);
 }
@@ -378,40 +466,49 @@ textarea:focus {
 }
 
 .finance-table th {
-    color: var(--alamas-cream);
     background: var(--alamas-dark);
-}
-
-.finance-applications {
-    margin-top: 25px;
-}
-
-.finance-applications-content {
-    padding: 12px;
-}
-
-.finance-app-module {
-    margin-bottom: 15px;
-}
-
-.finance-app-row {
-    padding: 12px 15px;
-}
-
-.finance-app-row strong {
     color: var(--alamas-cream);
+    font-weight: 700;
+}
+
+.finance-table tbody tr:hover {
+    background: #292126;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 1000px) {
+    .finance-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .finance-panels {
+        grid-template-columns: 1fr;
+    }
 }
 
 @media (max-width: 600px) {
-    .finance-chart-row {
-        grid-template-columns: 70px minmax(60px, 1fr);
+    .finance-grid {
+        grid-template-columns: 1fr;
     }
 
     .finance-number {
-        font-size: 19px;
+        font-size: 20px;
+    }
+
+    .finance-chart-row {
+        grid-template-columns: 70px minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    .finance-chart-value {
+        font-size: 10px;
     }
 
     .finance-table {
         font-size: 12px;
     }
 }
+
