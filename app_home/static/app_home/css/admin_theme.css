@@ -1,5 +1,5 @@
 /* =========================================
-   ALAMAS SPORT ADMIN
+   ALAMAS SPORT ADMIN THEME
    Black / Burgundy / Cream
 ========================================= */
 
@@ -10,9 +10,9 @@
     --alamas-border: #383238;
     --alamas-burgundy: #a50046;
     --alamas-burgundy-hover: #c00052;
-    --alamas-cream: #e9d8c3;
+    --alamas-cream: #f0dfca;
     --alamas-white: #ffffff;
-    --alamas-muted: #aaa2a0;
+    --alamas-muted: #c0b2a7;
 }
 
 /* =========================================
@@ -108,7 +108,9 @@ body {
 
 #grp-content h1,
 #grp-content h2,
-#grp-content h3 {
+#grp-content h3,
+#grp-content label,
+#grp-content p {
     color: var(--alamas-cream);
 }
 
@@ -189,21 +191,60 @@ input[name="_delete"] {
    FORM FIELDS
 ========================================= */
 
-input:not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]),
-select,
-textarea {
-    background: #111111 !important;
+#grp-content input:not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]),
+#grp-content select,
+#grp-content textarea {
+    background: #242124 !important;
     color: var(--alamas-cream) !important;
-    border: 1px solid var(--alamas-border) !important;
-    border-radius: 6px !important;
+    border: 1px solid #66515b !important;
+    border-radius: 7px !important;
+    box-sizing: border-box;
 }
 
-input:focus,
-select:focus,
-textarea:focus {
+#grp-content input::placeholder,
+#grp-content textarea::placeholder {
+    color: var(--alamas-muted) !important;
+    opacity: 1;
+}
+
+#grp-content select option {
+    background: #242124;
+    color: var(--alamas-cream);
+}
+
+#grp-content input:focus,
+#grp-content select:focus,
+#grp-content textarea:focus {
     border-color: var(--alamas-burgundy) !important;
     outline: none !important;
     box-shadow: 0 0 0 2px rgba(165, 0, 70, .2) !important;
+}
+
+#grp-content label,
+#grp-content .grp-label,
+#grp-content .grp-readonly,
+#grp-content .grp-help,
+#grp-content .help,
+#grp-content .helptext {
+    color: var(--alamas-cream) !important;
+}
+
+#grp-content label,
+#grp-content .grp-label {
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    line-height: 1.8;
+}
+
+#grp-content .grp-help,
+#grp-content .help,
+#grp-content .helptext {
+    color: var(--alamas-muted) !important;
+    font-size: 12px;
+}
+
+#grp-content .grp-row {
+    color: var(--alamas-cream) !important;
 }
 
 /* =========================================
@@ -273,6 +314,7 @@ textarea:focus {
 
 /* =========================================
    FINANCE DASHBOARD
+   Existing finance layout preserved
 ========================================= */
 
 .finance-dashboard {
@@ -299,8 +341,6 @@ textarea:focus {
     font-weight: 700;
     margin: 0 0 18px;
 }
-
-/* Summary cards */
 
 .finance-grid {
     display: grid;
@@ -350,7 +390,7 @@ textarea:focus {
     margin-top: 10px;
 }
 
-/* Charts */
+/* Finance charts */
 
 .finance-panels {
     display: grid;
@@ -402,7 +442,7 @@ textarea:focus {
     white-space: nowrap;
 }
 
-/* Growth */
+/* Finance growth */
 
 .finance-growth-number {
     font-size: 30px;
@@ -444,7 +484,7 @@ textarea:focus {
     font-size: 13px;
 }
 
-/* Payments table */
+/* Finance payments table */
 
 .finance-table-wrapper {
     width: 100%;
@@ -476,6 +516,281 @@ textarea:focus {
 }
 
 /* =========================================
+   SITE MANAGEMENT - FULL WIDTH
+========================================= */
+
+.alamas-admin-index {
+    display: block;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.alamas-applications {
+    display: block;
+    clear: both;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 35px 0 25px;
+    box-sizing: border-box;
+}
+
+.alamas-applications-heading {
+    width: 100%;
+    margin: 0 0 20px;
+    padding: 0 4px;
+    box-sizing: border-box;
+}
+
+.alamas-applications-heading h2 {
+    margin: 0 0 8px !important;
+    color: var(--alamas-cream) !important;
+    font-size: 23px !important;
+    font-weight: 800 !important;
+}
+
+.alamas-applications-heading p {
+    margin: 0;
+    color: var(--alamas-muted) !important;
+    font-size: 14px;
+}
+
+/* Application cards */
+
+.alamas-app-module {
+    display: block;
+    float: none !important;
+    clear: both;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 0 20px !important;
+    padding: 0 !important;
+    overflow: hidden;
+    box-sizing: border-box;
+    background: var(--alamas-card) !important;
+    border: 1px solid #49343e !important;
+    border-top: 3px solid var(--alamas-burgundy) !important;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0,0,0,.2);
+}
+
+.alamas-app-title {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 17px 22px;
+    box-sizing: border-box;
+    background: var(--alamas-dark);
+    border-bottom: 1px solid #49343e;
+    color: var(--alamas-cream) !important;
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.6;
+}
+
+.alamas-app-title a {
+    color: var(--alamas-cream) !important;
+    text-decoration: none;
+}
+
+.alamas-app-title a:hover {
+    color: var(--alamas-white) !important;
+}
+
+/* Model rows */
+
+.alamas-app-models {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.alamas-model-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    width: 100%;
+    min-height: 62px;
+    margin: 0;
+    padding: 12px 22px;
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--alamas-border);
+    background: transparent;
+}
+
+.alamas-model-row:last-child {
+    border-bottom: 0;
+}
+
+.alamas-model-row:hover {
+    background: #292126;
+}
+
+.alamas-model-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--alamas-cream) !important;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+.alamas-model-name a {
+    color: var(--alamas-cream) !important;
+    text-decoration: none;
+}
+
+.alamas-model-name a:hover {
+    color: var(--alamas-white) !important;
+}
+
+/* Independent action buttons */
+
+.alamas-model-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.alamas-model-actions .alamas-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 82px;
+    min-height: 36px;
+    padding: 7px 14px;
+    box-sizing: border-box;
+    border: 1px solid var(--alamas-burgundy);
+    border-radius: 7px;
+    background: var(--alamas-burgundy);
+    color: #ffffff !important;
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.3;
+    text-align: center;
+    text-decoration: none !important;
+    transition: background .2s ease, border-color .2s ease;
+}
+
+.alamas-model-actions .alamas-action:hover {
+    background: var(--alamas-burgundy-hover);
+    border-color: var(--alamas-burgundy-hover);
+    color: #ffffff !important;
+}
+
+.alamas-model-actions .alamas-add {
+    background: #a50046;
+    border-color: #a50046;
+}
+
+.alamas-model-actions .alamas-view {
+    background: #49404b;
+    border-color: #655767;
+}
+
+.alamas-model-actions .alamas-view:hover {
+    background: #625368;
+    border-color: #78677e;
+}
+
+.alamas-model-actions .alamas-change {
+    background: #71304f;
+    border-color: #934064;
+}
+
+.alamas-model-actions .alamas-change:hover {
+    background: #914064;
+    border-color: #a34c73;
+}
+
+.alamas-model-actions .alamas-delete {
+    background: #76252d;
+    border-color: #a33a43;
+}
+
+.alamas-model-actions .alamas-delete:hover {
+    background: #a52f39;
+    border-color: #bd414b;
+}
+
+.alamas-no-permission {
+    padding: 20px;
+    color: var(--alamas-muted) !important;
+    background: var(--alamas-card);
+    border: 1px solid var(--alamas-border);
+    border-radius: 8px;
+}
+
+/* =========================================
+   FORM LAYOUT AND READABILITY
+========================================= */
+
+#grp-content .grp-row,
+#grp-content .form-row {
+    box-sizing: border-box;
+}
+
+#grp-content .grp-row label,
+#grp-content .form-row label,
+#grp-content label {
+    color: var(--alamas-cream) !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    line-height: 1.8;
+}
+
+#grp-content .grp-help,
+#grp-content .help,
+#grp-content .helptext,
+#grp-content .grp-description {
+    color: var(--alamas-muted) !important;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+#grp-content input:not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]),
+#grp-content select,
+#grp-content textarea {
+    max-width: 100%;
+    min-height: 38px;
+    padding: 8px 10px;
+    box-sizing: border-box;
+    color: var(--alamas-cream) !important;
+    background: #242124 !important;
+    border: 1px solid #66515b !important;
+    border-radius: 7px !important;
+}
+
+#grp-content textarea {
+    min-height: 100px;
+}
+
+#grp-content input::placeholder,
+#grp-content textarea::placeholder {
+    color: var(--alamas-muted) !important;
+    opacity: 1;
+}
+
+#grp-content select option {
+    color: var(--alamas-cream);
+    background: #242124;
+}
+
+#grp-content input:focus,
+#grp-content select:focus,
+#grp-content textarea:focus {
+    border-color: var(--alamas-burgundy) !important;
+    outline: none !important;
+    box-shadow: 0 0 0 2px rgba(165, 0, 70, .2) !important;
+}
+
+/* =========================================
    RESPONSIVE
 ========================================= */
 
@@ -486,6 +801,41 @@ textarea:focus {
 
     .finance-panels {
         grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 700px) {
+    .alamas-applications {
+        margin-top: 25px;
+    }
+
+    .alamas-applications-heading h2 {
+        font-size: 19px !important;
+    }
+
+    .alamas-model-row {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 12px;
+        padding: 13px 14px;
+    }
+
+    .alamas-model-name {
+        width: 100%;
+    }
+
+    .alamas-model-actions {
+        width: 100%;
+        justify-content: flex-start;
+        gap: 9px;
+    }
+
+    .alamas-model-actions .alamas-action {
+        min-width: 72px;
+    }
+
+    .alamas-app-title {
+        padding: 13px 15px;
     }
 }
 
@@ -511,245 +861,5 @@ textarea:focus {
         font-size: 12px;
     }
 }
-/* =========================================
-   ALAMAS FULL WIDTH ADMIN APPLICATIONS
-========================================= */
 
-.alamas-admin-index,
-#grp-content .alamas-admin-index {
-    display: block;
-    width: 100% !important;
-    max-width: none !important;
-    min-width: 0;
-    box-sizing: border-box;
-}
-
-.alamas-admin-index .finance-dashboard {
-    width: 100% !important;
-    max-width: none !important;
-    box-sizing: border-box;
-}
-
-/* Applications section */
-
-.alamas-applications {
-    display: block;
-    width: 100% !important;
-    max-width: none !important;
-    clear: both;
-    margin: 35px 0 25px;
-    box-sizing: border-box;
-}
-
-.alamas-applications-heading {
-    width: 100%;
-    margin-bottom: 18px;
-    padding: 0 4px;
-    box-sizing: border-box;
-}
-
-.alamas-applications-heading h2 {
-    margin: 0 0 7px;
-    color: var(--alamas-cream) !important;
-    font-size: 22px;
-    font-weight: 700;
-}
-
-.alamas-applications-heading p {
-    margin: 0;
-    color: var(--alamas-muted);
-    font-size: 13px;
-}
-
-/* Each application uses the full available width */
-
-.alamas-app-module.grp-module {
-    position: relative;
-    display: block;
-    float: none !important;
-    clear: both;
-    width: 100% !important;
-    max-width: none !important;
-    margin: 0 0 18px !important;
-    padding: 0 !important;
-    box-sizing: border-box;
-    overflow: hidden;
-    background: var(--alamas-card) !important;
-    border: 1px solid var(--alamas-border) !important;
-    border-top: 3px solid var(--alamas-burgundy) !important;
-    border-radius: 10px !important;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, .22);
-}
-
-/* Application title */
-
-.alamas-app-module > .alamas-app-title {
-    display: block;
-    width: 100%;
-    margin: 0 !important;
-    padding: 16px 20px !important;
-    box-sizing: border-box;
-    background: var(--alamas-dark) !important;
-    border: 0 !important;
-    border-bottom: 1px solid var(--alamas-border) !important;
-    color: var(--alamas-cream) !important;
-    font-size: 16px !important;
-    font-weight: 700;
-    line-height: 1.6;
-}
-
-.alamas-app-title a {
-    color: var(--alamas-cream) !important;
-    text-decoration: none;
-}
-
-.alamas-app-title a:hover {
-    color: var(--alamas-white) !important;
-}
-
-/* Model list */
-
-.alamas-app-models {
-    display: block;
-    width: 100%;
-    box-sizing: border-box;
-}
-
-.alamas-app-models .alamas-model-row {
-    display: flex !important;
-    float: none !important;
-    clear: both;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-    width: 100% !important;
-    min-height: 58px;
-    margin: 0 !important;
-    padding: 10px 20px !important;
-    box-sizing: border-box;
-    border: 0 !important;
-    border-bottom: 1px solid var(--alamas-border) !important;
-    background: transparent !important;
-}
-
-.alamas-app-models .alamas-model-row:last-child {
-    border-bottom: 0 !important;
-}
-
-.alamas-app-models .alamas-model-row:hover {
-    background: #292126 !important;
-}
-
-/* Model name */
-
-.alamas-model-name {
-    flex: 1 1 auto;
-    min-width: 0;
-    color: var(--alamas-cream);
-    font-size: 14px;
-    font-weight: 600;
-    line-height: 1.7;
-    overflow-wrap: anywhere;
-}
-
-.alamas-model-name a {
-    color: var(--alamas-cream) !important;
-    text-decoration: none;
-}
-
-.alamas-model-name a:hover {
-    color: var(--alamas-white) !important;
-}
-
-/* Action buttons */
-
-.alamas-model-actions {
-    display: flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-.alamas-model-actions .alamas-action {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 76px;
-    min-height: 32px;
-    padding: 6px 13px;
-    box-sizing: border-box;
-    border: 1px solid var(--alamas-burgundy);
-    border-radius: 6px;
-    background: var(--alamas-burgundy);
-    color: #ffffff !important;
-    font-size: 12px;
-    font-weight: 700;
-    line-height: 1.3;
-    text-align: center;
-    text-decoration: none !important;
-    transition: background .2s ease, border-color .2s ease;
-}
-
-.alamas-model-actions .alamas-action:hover {
-    background: var(--alamas-burgundy-hover);
-    border-color: var(--alamas-burgundy-hover);
-    color: #ffffff !important;
-}
-
-.alamas-model-actions .alamas-view {
-    background: #34313a;
-    border-color: #625866;
-}
-
-.alamas-model-actions .alamas-view:hover {
-    background: #514657;
-    border-color: #78677e;
-}
-
-.alamas-no-permission {
-    padding: 20px;
-    color: var(--alamas-muted);
-    background: var(--alamas-card);
-    border: 1px solid var(--alamas-border);
-    border-radius: 8px;
-}
-
-/* Responsive */
-
-@media (max-width: 700px) {
-
-    .alamas-applications {
-        margin-top: 25px;
-    }
-
-    .alamas-applications-heading h2 {
-        font-size: 19px;
-    }
-
-    .alamas-app-models .alamas-model-row {
-        align-items: flex-start;
-        flex-direction: column;
-        gap: 10px;
-        padding: 13px 14px !important;
-    }
-
-    .alamas-model-name {
-        width: 100%;
-    }
-
-    .alamas-model-actions {
-        width: 100%;
-        justify-content: flex-start;
-    }
-
-    .alamas-model-actions .alamas-action {
-        min-width: 70px;
-    }
-
-    .alamas-app-module > .alamas-app-title {
-        padding: 13px 15px !important;
-    }
-}
 

@@ -6,7 +6,6 @@
 <div id="content-main" class="alamas-admin-index">
 
     {% if admin_dashboard %}
-
     <section class="finance-dashboard">
 
         <h1 class="finance-page-title">داشبورد مالی</h1>
@@ -186,44 +185,41 @@
         </div>
 
     </section>
-
     {% endif %}
 
 
-    <!-- FULL WIDTH APPLICATION MANAGEMENT -->
+    <!-- SITE MANAGEMENT -->
 
     <section class="alamas-applications">
 
-        <div class="alamas-applications-heading">
-            <h2>مدیریت بخش‌های سایت</h2>
-            <p>مدیریت سفارش‌ها، پرداخت‌ها، کاربران و محصولات</p>
-        </div>
+        <header class="alamas-applications-heading">
+            <h2>Site Management</h2>
+            <p>Manage users, orders, payments, products and website content.</p>
+        </header>
 
         {% if app_list %}
 
             {% for app in app_list %}
 
-                <div class="grp-module alamas-app-module">
+                <section class="alamas-app-module">
 
-                    <h2 class="alamas-app-title">
+                    <header class="alamas-app-title">
                         {% if app.app_url %}
                             <a href="{{ app.app_url }}">{{ app.name }}</a>
                         {% else %}
                             {{ app.name }}
                         {% endif %}
-                    </h2>
+                    </header>
 
                     <div class="alamas-app-models">
 
                         {% for model in app.models %}
 
-                            <div class="grp-row alamas-model-row">
+                            <div class="alamas-model-row">
 
                                 <div class="alamas-model-name">
                                     {% if model.admin_url %}
-                                        <a href="{{ model.admin_url }}">
-                                            {{ model.name }}
-                                        </a>
+                                        <a href="{{ model.admin_url }}">{{ model.name }}</a>
                                     {% else %}
                                         <span>{{ model.name }}</span>
                                     {% endif %}
@@ -231,25 +227,27 @@
 
                                 <div class="alamas-model-actions">
 
-                                    {% if model.add_url %}
+                                    {% if model.perms.add and model.add_url %}
                                         <a class="alamas-action alamas-add"
-                                           href="{{ model.add_url }}">
-                                            Add
-                                        </a>
+                                           href="{{ model.add_url }}">Add</a>
                                     {% endif %}
 
-                                    {% if model.admin_url %}
-                                        {% if model.view_only %}
-                                            <a class="alamas-action alamas-view"
-                                               href="{{ model.admin_url }}">
-                                                View
-                                            </a>
-                                        {% else %}
-                                            <a class="alamas-action alamas-change"
-                                               href="{{ model.admin_url }}">
-                                                Change
-                                            </a>
-                                        {% endif %}
+                                    {% if model.perms.view and model.admin_url %}
+                                        <a class="alamas-action alamas-view"
+                                           href="{{ model.admin_url }}">View</a>
+                                    {% endif %}
+
+                                    {% if model.perms.change and model.admin_url %}
+                                        <a class="alamas-action alamas-change"
+                                           href="{{ model.admin_url }}">Change</a>
+                                    {% endif %}
+
+                                    {% if model.perms.delete and model.admin_url %}
+                                        <a class="alamas-action alamas-delete"
+                                           href="{{ model.admin_url }}"
+                                           title="Open the model list to select records for deletion">
+                                           Delete
+                                        </a>
                                     {% endif %}
 
                                 </div>
@@ -260,14 +258,14 @@
 
                     </div>
 
-                </div>
+                </section>
 
             {% endfor %}
 
         {% else %}
 
             <p class="alamas-no-permission">
-                {% translate "You don't have permission to view or edit anything." %}
+                You don't have permission to view or edit anything.
             </p>
 
         {% endif %}
