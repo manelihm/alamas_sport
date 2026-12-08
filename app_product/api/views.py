@@ -1,5 +1,5 @@
 from rest_framework.response import Response
-from rest_framework.permissions import IsAdminUser
+from rest_framework.permissions import IsAdminUser, BasePermission
 from rest_framework import status
 from django.shortcuts import get_object_or_404
 from django.core.paginator import Paginator
@@ -33,6 +33,13 @@ from app_product.api.serializers import (
     ProductImageUploadSerializer,CategoryTreeSerializer
 )
 
+class IsSuperAdmin(BasePermission):
+    def has_permission(self, request, view):
+        return bool(
+            request.user
+            and request.user.is_authenticated
+            and request.user.is_superuser
+        )
 
 @swagger_auto_schema(
     method='get',
@@ -164,17 +171,44 @@ def category_update(request, pk):
 @swagger_auto_schema(
     method='delete',
     operation_summary="Delete a category",
-    operation_description="Deletes a category. Only accessible by admin users. If any subcategory or product still references this category, deletion will be blocked.",
-    responses={204: "Category deleted successfully", 404: "Category not found"}
+    operation_description=(
+        "Deletes a category. Only Super Admin can delete. "
+        "Categories with products or subcategories cannot be deleted."
+    ),
+    responses={
+        204: "Category deleted successfully",
+        404: "Category not found",
+        409: "Category has products or subcategories",
+    }
 )
 @api_view(['DELETE'])
-@permission_classes([IsAdminUser])
+@permission_classes([IsSuperAdmin])
 def category_delete(request, pk):
-    category = get_object_or_404(Category, pk=pk)
+    category = get_object_or_404(
+        Category,
+        pk=pk,
+    )
+
+    if (
+        category.products.exists()
+        or category.subcategories.exists()
+    ):
+        return Response(
+            {
+                "error": (
+                    "This category cannot be deleted while "
+                    "it has products or subcategories. "
+                    "Move the products or subcategories first."
+                )
+            },
+            status=status.HTTP_409_CONFLICT
+        )
+
     category.delete()
-    return Response(status=status.HTTP_204_NO_CONTENT)
 
-
+    return Response(
+        status=status.HTTP_204_NO_CONTENT
+    )
 # ---------- Product ----------
 @swagger_auto_schema(
     method='get',

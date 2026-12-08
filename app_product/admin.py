@@ -1,7 +1,8 @@
 from django import forms
 from django.contrib import admin
 import nested_admin
-
+from django.core.exceptions import ValidationError
+from django.db.models import Count
 from .models import (
     Brand,
     Category,
@@ -20,6 +21,26 @@ class CategoryAdminForm(forms.ModelForm):
     class Meta:
         model = Category
         fields = "__all__"
+
+    def clean_name(self):
+        name = self.cleaned_data.get("name", "").strip()
+        parent = self.cleaned_data.get("parent")
+
+        duplicates = Category.objects.filter(
+            name__iexact=name,
+            parent=parent,
+        )
+
+        if self.instance.pk:
+            duplicates = duplicates.exclude(pk=self.instance.pk)
+
+        if duplicates.exists():
+            raise forms.ValidationError(
+                "A category with this name already exists "
+                "under the selected parent."
+            )
+
+        return name
 
     def clean_parent(self):
         parent = self.cleaned_data.get("parent")
@@ -46,7 +67,6 @@ class CategoryAdminForm(forms.ModelForm):
             current = current.parent
 
         return parent
-
 class ProductAdminForm(forms.ModelForm):
     class Meta:
         model = Product
@@ -88,6 +108,20 @@ class ProductAdminForm(forms.ModelForm):
 
         self.fields["brand"].queryset = brand_queryset
 
+
+        category_queryset = Category.objects.filter(
+            is_active=True
+        )
+
+        if self.instance.pk and self.instance.category_id:
+            category_queryset = (
+                category_queryset
+                | Category.objects.filter(
+                    pk=self.instance.category_id
+                )
+            )
+
+        self.fields["category"].queryset = category_queryset
     def clean_brand(self):
         brand = self.cleaned_data.get("brand")
 
@@ -109,6 +143,24 @@ class ProductAdminForm(forms.ModelForm):
                 )
 
         return brand
+
+
+    def clean_category(self):
+        category = self.cleaned_data.get("category")
+
+        if not category:
+            return None
+
+        if not category.is_active:
+            if not (
+                self.instance.pk
+                and self.instance.category_id == category.pk
+            ):
+                raise forms.ValidationError(
+                    "Please select an active category."
+                )
+
+        return category
 @admin.action(description="Activate selected categories")
 def activate_categories(modeladmin, request, queryset):
     queryset.update(is_active=True)
@@ -253,10 +305,14 @@ class CategoryAdmin(admin.ModelAdmin):
         "id",
         "name",
         "parent",
+        "get_product_count",
+        "get_subcategory_count",
         "is_active",
     )
 
-    list_filter = ("is_active",)
+    list_filter = (
+        "is_active",
+    )
 
     search_fields = (
         "name",
@@ -264,7 +320,11 @@ class CategoryAdmin(admin.ModelAdmin):
         "parent__name",
     )
 
-    ordering = ("parent__name", "name")
+    ordering = (
+        "parent__name",
+        "name",
+    )
+
     list_select_related = ("parent",)
     list_per_page = 25
 
@@ -273,7 +333,65 @@ class CategoryAdmin(admin.ModelAdmin):
         deactivate_categories,
     )
 
+    def get_queryset(self, request):
+        queryset = super().get_queryset(request)
 
+        return queryset.annotate(
+            _product_count=Count(
+                "products",
+                distinct=True,
+            ),
+            _subcategory_count=Count(
+                "subcategories",
+                distinct=True,
+            ),
+        )
+
+    @admin.display(
+        description="Products",
+        ordering="_product_count",
+    )
+    def get_product_count(self, obj):
+        return obj._product_count
+
+    @admin.display(
+        description="Subcategories",
+        ordering="_subcategory_count",
+    )
+    def get_subcategory_count(self, obj):
+        return obj._subcategory_count
+
+    def has_delete_permission(self, request, obj=None):
+        if not request.user.is_superuser:
+            return False
+
+        if obj is None:
+            return True
+
+        return (
+            not obj.products.exists()
+            and not obj.subcategories.exists()
+        )
+
+    def get_actions(self, request):
+        actions = super().get_actions(request)
+
+        # Disable bulk deletion of categories.
+        actions.pop("delete_selected", None)
+
+        return actions
+
+    def delete_model(self, request, obj):
+        if (
+            obj.products.exists()
+            or obj.subcategories.exists()
+        ):
+            raise ValidationError(
+                "This category cannot be deleted while "
+                "it has products or subcategories."
+            )
+
+        super().delete_model(request, obj)
 @admin.register(ProductColor)
 class ProductColorAdmin(admin.ModelAdmin):
     list_display = ("id", "name", "color_code")

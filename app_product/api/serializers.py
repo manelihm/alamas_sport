@@ -39,6 +39,30 @@ class CategorySerializer(serializers.ModelSerializer):
             self.instance.parent if self.instance else None
         )
 
+        name = attrs.get(
+            "name",
+            self.instance.name if self.instance else None
+        )
+
+        if name is not None:
+            duplicates = Category.objects.filter(
+                name__iexact=name,
+                parent=parent,
+            )
+
+            if self.instance:
+                duplicates = duplicates.exclude(
+                    pk=self.instance.pk
+                )
+
+            if duplicates.exists():
+                raise serializers.ValidationError({
+                    "name": (
+                        "A category with this name already exists "
+                        "under the selected parent."
+                    )
+                })
+
         if not parent:
             return attrs
 
@@ -55,7 +79,10 @@ class CategorySerializer(serializers.ModelSerializer):
 
             if self.instance and current.pk == self.instance.pk:
                 raise serializers.ValidationError({
-                    "parent": "A category cannot be placed under its descendant."
+                    "parent": (
+                        "A category cannot be placed "
+                        "under its descendant."
+                    )
                 })
 
             current = current.parent
@@ -520,7 +547,20 @@ class ProductSerializer(serializers.ModelSerializer):
             'is_active', 'images', 'options','brand',
             'is_trending', 'trending_sort_order', 'trending_is_active',
         ]
+    def validate_category(self, category):
+        if not category:
+            return None
 
+        if not category.is_active:
+            if not (
+                self.instance
+                and self.instance.category_id == category.pk
+            ):
+                raise serializers.ValidationError(
+                    "Please select an active category."
+                )
+
+        return category
     def get_images(self, obj):
         images = (
             ProductImage.objects
