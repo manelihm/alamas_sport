@@ -15,7 +15,7 @@ from .models import (
     Discount,
     DiscountCode,
 )
-
+from django.utils.html import format_html
 
 class CategoryAdminForm(forms.ModelForm):
     class Meta:
@@ -174,8 +174,24 @@ def deactivate_categories(modeladmin, request, queryset):
 class ProductImageInline(nested_admin.NestedTabularInline):
     model = ProductImage
     extra = 1
-    fields = ("image_url", "is_primary")
+    fields = (
+        "image_url",
+        "image_preview",
+        "is_primary",
+    )
+    readonly_fields = ("image_preview",)
 
+    @admin.display(description="Image Preview")
+    def image_preview(self, obj):
+        if not obj or not obj.image_url:
+            return "No image"
+
+        return format_html(
+            '<img src="{}" '
+            'style="max-width:120px; max-height:120px; '
+            'object-fit:contain;" />',
+            obj.image_url.url,
+        )
 
 class DiscountInline(nested_admin.NestedTabularInline):
     model = Discount
@@ -455,15 +471,15 @@ class ProductOptionAdmin(admin.ModelAdmin):
     ordering = ("-id",)
     list_per_page = 25
 
-
 @admin.register(ProductImage)
 class ProductImageAdmin(admin.ModelAdmin):
     list_display = (
         "id",
         "get_product_variant",
-        "image_url",
+        "image_preview",
         "is_primary",
     )
+
     list_filter = (
         "is_primary",
         "product__product__category",
@@ -483,12 +499,26 @@ class ProductImageAdmin(admin.ModelAdmin):
         "product__size",
     )
 
+    readonly_fields = ("image_preview",)
+
     ordering = ("-id",)
     list_per_page = 25
 
     @admin.display(description="Product Variant")
     def get_product_variant(self, obj):
         return str(obj.product)
+
+    @admin.display(description="Image Preview")
+    def image_preview(self, obj):
+        if not obj or not obj.image_url:
+            return "No image"
+
+        return format_html(
+            '<img src="{}" '
+            'style="max-width:120px; max-height:120px; '
+            'object-fit:contain;" />',
+            obj.image_url.url,
+        )
 
 
 @admin.register(Discount)

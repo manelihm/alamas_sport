@@ -1,6 +1,6 @@
 from django import forms
 from django.contrib import admin
-
+from django.utils.html import format_html
 from app_home.models import (
     Banner,
     CompanyInformation,
@@ -14,13 +14,16 @@ class BannerAdmin(admin.ModelAdmin):
     list_display = (
         "id",
         "title",
+        "image_preview",
         "sort_order",
         "is_active",
     )
 
+    list_editable = ("sort_order", "is_active")
     list_filter = ("is_active",)
     search_fields = ("title", "description")
     ordering = ("id",)
+    readonly_fields = ("image_preview",)
 
     fieldsets = (
         ("Banner Information", {
@@ -28,6 +31,7 @@ class BannerAdmin(admin.ModelAdmin):
                 "title",
                 "description",
                 "image",
+                "image_preview",
             )
         }),
         ("Button Settings", {
@@ -44,7 +48,17 @@ class BannerAdmin(admin.ModelAdmin):
         }),
     )
 
+    @admin.display(description="Image Preview")
+    def image_preview(self, obj):
+        if not obj or not obj.image:
+            return "No image"
 
+        return format_html(
+            '<img src="{}" '
+            'style="max-width:240px; max-height:120px; '
+            'object-fit:contain;" />',
+            obj.image.url,
+        )
 class CompanyInformationContentInline(admin.TabularInline):
     model = CompanyInformationContent
     extra = 1
@@ -62,6 +76,7 @@ class CompanyInformationAdmin(admin.ModelAdmin):
 
     list_filter = ("is_active",)
     search_fields = ("title", "description")
+    readonly_fields = ("logo_preview",)
 
     fieldsets = (
         ("Company Information", {
@@ -69,6 +84,7 @@ class CompanyInformationAdmin(admin.ModelAdmin):
                 "title",
                 "description",
                 "logo_url",
+                "logo_preview",
                 "is_active",
             )
         }),
@@ -76,6 +92,17 @@ class CompanyInformationAdmin(admin.ModelAdmin):
 
     inlines = (CompanyInformationContentInline,)
 
+    @admin.display(description="Logo Preview")
+    def logo_preview(self, obj):
+        if not obj or not obj.logo_url:
+            return "No logo"
+
+        return format_html(
+            '<img src="{}" '
+            'style="max-width:180px; max-height:100px; '
+            'object-fit:contain;" />',
+            obj.logo_url.url,
+        )
 
 class HomeContentAdminForm(forms.ModelForm):
 
@@ -118,7 +145,7 @@ class HomeContentAdmin(admin.ModelAdmin):
         "sort_order",
         "is_active",
     )
-
+    list_editable = ("sort_order", "is_active")
     list_filter = ("type", "is_active")
     search_fields = ("title",)
     ordering = ("sort_order",)
