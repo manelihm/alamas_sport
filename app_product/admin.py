@@ -135,9 +135,12 @@ class ProductAdminForm(forms.ModelForm):
 
         self.fields["category"].queryset = category_queryset
 
-        self.fields["sport"].queryset = Sport.objects.filter(
-            is_active=True
-        )
+        sport_queryset = Sport.objects.filter(is_active=True)
+
+        if self.instance.pk:
+            sport_queryset = sport_queryset | self.instance.sport.all()
+
+        self.fields["sport"].queryset = sport_queryset.distinct()
     def clean_brand(self):
         brand = self.cleaned_data.get("brand")
 
