@@ -4,6 +4,7 @@ from io import BytesIO
 
 from PIL import Image, ImageOps
 from django.core.files.base import ContentFile
+from django.core.exceptions import ValidationError
 
 def resize_banner_image(uploaded_file):
     target_size = (1920, 1080)
@@ -71,11 +72,33 @@ def resize_banner_image(uploaded_file):
 class Banner(models.Model):
     title = models.CharField(max_length=122)
     description = models.TextField()
-    image = models.ImageField(upload_to='banner')
+    image = models.ImageField(
+        upload_to='banner',
+        null=True,
+        blank=True,
+    )
+
+    video = models.FileField(
+        upload_to='banner/videos/',
+        null=True,
+        blank=True,
+    )
     button_link = models.CharField(max_length=122)
     button_text = models.CharField(max_length=122)
     sort_order = models.CharField(max_length=122)
     is_active = models.BooleanField()
+    def clean(self):
+        super().clean()
+
+        if not self.image and not self.video:
+            raise ValidationError(
+                "You must upload an image or a video."
+            )
+
+        if self.image and self.video:
+            raise ValidationError(
+                "A banner cannot have both image and video."
+            )
     def save(self, *args, **kwargs):
         if self.image and not self.image._committed:
             filename, processed_image = resize_banner_image(

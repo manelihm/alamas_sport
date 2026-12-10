@@ -34,6 +34,7 @@ class BannerAdmin(admin.ModelAdmin):
                 "description",
                 "image",
                 "image_preview",
+                "video"
             )
         }),
         ("Button Settings", {
