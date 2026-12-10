@@ -7,6 +7,7 @@ from .models import (
     Brand,
     Category,
     Product,
+    Sport,
     ProductColor,
     ProductSize,
     ProductMaterial,
@@ -16,6 +17,15 @@ from .models import (
     DiscountCode,
 )
 from django.utils.html import format_html
+
+
+@admin.register(Sport)
+class SportAdmin(admin.ModelAdmin):
+    list_display = ("id", "name", "is_active")
+    list_filter = ("is_active",)
+    search_fields = ("name",)
+    list_editable = ("is_active",)
+    ordering = ("name",)
 
 class CategoryAdminForm(forms.ModelForm):
     class Meta:
@@ -78,6 +88,7 @@ class ProductAdminForm(forms.ModelForm):
             "category": "Category",
             "brand": "Brand",
             "gender": "Target gender",
+            "sport": "Sport",
             "is_active": "Available on website",
             "is_trending": "Mark as trending",
             "trending_is_active": "Show in trending section",
@@ -89,6 +100,7 @@ class ProductAdminForm(forms.ModelForm):
             "description": "Describe the product and its features.",
             "category": "Select the product category.",
             "brand": "Select the product brand.",
+            "sport": "Select the sport related to this product.",
             "gender": "Enter the target gender if applicable.",
             "is_active": "Enable to show this product on the website.",
             "is_trending": "Mark this product as trending.",
@@ -122,6 +134,10 @@ class ProductAdminForm(forms.ModelForm):
             )
 
         self.fields["category"].queryset = category_queryset
+
+        self.fields["sport"].queryset = Sport.objects.filter(
+            is_active=True
+        )
     def clean_brand(self):
         brand = self.cleaned_data.get("brand")
 
@@ -244,13 +260,19 @@ class ProductOptionInline(nested_admin.NestedStackedInline):
 
 @admin.register(Product)
 class ProductAdmin(nested_admin.NestedModelAdmin):
+    @admin.display(description="Sports")
+    def sport_list(self, obj):
+        return ", ".join(
+            obj.sport.values_list("name", flat=True)
+        )
     form = ProductAdminForm
-    autocomplete_fields = ("category", "brand")
+    autocomplete_fields = ("category", "brand", "sport")
     list_display = (
         "id",
         "name",
         "category",
         "brand",
+        "sport_list",
         "gender",
         "is_active",
         "is_trending",
@@ -260,6 +282,7 @@ class ProductAdmin(nested_admin.NestedModelAdmin):
     list_filter = (
         "category",
         "brand",
+        "sport",
         "gender",
         "is_active",
         "is_trending",
@@ -274,7 +297,7 @@ class ProductAdmin(nested_admin.NestedModelAdmin):
 
     ordering = ("-id",)
     list_per_page = 25
-    list_select_related = ("category","brand")
+    list_select_related = ("category","brand","sport")
     save_on_top = True
 
     fieldsets = (
@@ -287,6 +310,7 @@ class ProductAdmin(nested_admin.NestedModelAdmin):
                 "description",
                 "category",
                 "brand",
+                "sport",
                 "gender",
             ),
         },

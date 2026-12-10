@@ -22,12 +22,12 @@ from django.db import IntegrityError ,transaction
 
 
 from app_product.models import (
-    Brand,Category, Product, ProductImage,
+    Brand,Category,Sport, Product, ProductImage,
     ProductColor, ProductSize, ProductMaterial,
     ProductOption, Discount
 )
 from app_product.api.serializers import (
-    BrandSerializer,CategorySerializer, ProductSerializer, ProductDetailSerializer,
+    BrandSerializer,CategorySerializer,SportSerializer, ProductSerializer, ProductDetailSerializer,
     ProductColorSerializer, ProductSizeSerializer,
     ProductMaterialSerializer, ProductOptionCreateSerializer, DiscountSerializer ,DiscountCodeSerializer, DiscountCodeApplySerializer ,ProductImageReadSerializer,
     ProductImageUploadSerializer,CategoryTreeSerializer
@@ -56,6 +56,28 @@ def brand_list(request):
     serializer = BrandSerializer(brands, many=True)
     return Response({
         "data": serializer.data,
+    })
+
+@swagger_auto_schema(
+    method='get',
+    operation_summary="List active sports",
+    operation_description="Returns all active sports for product filtering.",
+    responses={200: SportSerializer(many=True)}
+)
+@api_view(['GET'])
+def sport_list(request):
+    sports = Sport.objects.filter(
+        is_active=True
+    ).order_by('name')
+
+    serializer = SportSerializer(
+        sports,
+        many=True
+    )
+
+    return Response({
+        "data": serializer.data,
+        "message": "Sports retrieved successfully"
     })
 # ---------- Category ----------
 
@@ -244,6 +266,38 @@ def category_delete(request, pk):
             description="Page number",
             type=openapi.TYPE_INTEGER,
         ),
+        openapi.Parameter(
+            'sport',
+            openapi.IN_QUERY,
+            description="Filter by one or multiple sport IDs. Example: sport=1&sport=2",
+            type=openapi.TYPE_ARRAY,
+            items=openapi.Items(type=openapi.TYPE_INTEGER),
+            collection_format='multi',
+        ),
+        openapi.Parameter(
+            'min_retail_price',
+            openapi.IN_QUERY,
+            description="Minimum retail price",
+            type=openapi.TYPE_NUMBER,
+        ),
+        openapi.Parameter(
+            'max_retail_price',
+            openapi.IN_QUERY,
+            description="Maximum retail price",
+            type=openapi.TYPE_NUMBER,
+        ),
+        openapi.Parameter(
+            'min_wholesale_price',
+            openapi.IN_QUERY,
+            description="Minimum wholesale price",
+            type=openapi.TYPE_NUMBER,
+        ),
+        openapi.Parameter(
+            'max_wholesale_price',
+            openapi.IN_QUERY,
+            description="Maximum wholesale price",
+            type=openapi.TYPE_NUMBER,
+        ),
     ],
     responses={200: ProductSerializer(many=True)}
 )
@@ -290,6 +344,46 @@ def product_list(request):
     if gender_values:
         products = products.filter(gender__in=gender_values)
 
+
+    # Multiple sports filter
+    sport_values = request.query_params.getlist("sport")
+
+    sport_values = [
+        value.strip()
+        for item in sport_values
+        for value in item.split(",")
+        if value.strip()
+    ]
+
+    if sport_values:
+        try:
+            sport_ids = list(set(int(value) for value in sport_values))
+
+            if any(sport_id <= 0 for sport_id in sport_ids):
+                raise ValueError
+
+        except (TypeError, ValueError):
+            return Response(
+                {"error": "sport must contain valid sport IDs."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        active_sport_ids = set(
+            Sport.objects.filter(
+                id__in=sport_ids,
+                is_active=True
+            ).values_list("id", flat=True)
+        )
+
+        if active_sport_ids != set(sport_ids):
+            return Response(
+                {"error": "One or more selected sports are invalid or inactive."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        products = products.filter(
+            sport__id__in=sport_ids
+        ).distinct()
     paginator = Paginator(products, 10)
 
     raw_page_number = request.query_params.get('page', '1')

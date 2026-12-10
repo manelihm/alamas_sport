@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from django.utils import timezone
 from app_product.models import (
-    Brand,Category, Product, ProductImage,
+    Brand,Category, Product,Sport, ProductImage,
     ProductColor, ProductSize, ProductMaterial,
     ProductOption, Discount, DiscountCode
 )
@@ -528,6 +528,11 @@ class ProductOptionCreateSerializer(serializers.ModelSerializer):
             'stock',
             'is_active',
         ]
+
+class SportSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Sport
+        fields = ["id", "name"]
 class ProductSerializer(serializers.ModelSerializer):
     images = serializers.SerializerMethodField()
     brand = serializers.PrimaryKeyRelatedField(
@@ -548,11 +553,15 @@ class ProductSerializer(serializers.ModelSerializer):
         allow_null=True,
         required=False,
     )
-
+    sport = serializers.PrimaryKeyRelatedField(
+    queryset=Sport.objects.filter(is_active=True),
+    many=True,
+    required=False,
+    )
     class Meta:
         model = Product
         fields = [
-            'id', 'category', 'name', 'brands','description', 'gender',
+            'id', 'category','sport','name', 'brands','description', 'gender',
             'is_active', 'images', 'options','brand',
             'is_trending', 'trending_sort_order', 'trending_is_active',
         ]
@@ -604,7 +613,7 @@ class ProductDetailSerializer(serializers.ModelSerializer):
     category = serializers.PrimaryKeyRelatedField(
         read_only=True
     )
-
+    sport = SportSerializer(many=True, read_only=True)
     class Meta:
         model = Product
         fields = [
