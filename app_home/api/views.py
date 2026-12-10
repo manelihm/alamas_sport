@@ -1,7 +1,7 @@
 from rest_framework.decorators import api_view , permission_classes
 from rest_framework.response import Response
-from app_home.models import Banner ,HomeContent, CompanyInformation, CompanyInformationContent
-from app_home.api.serializers import BannerSerializer,HomeContentSerializer,CompanyInformationSerializer, CompanyInformationUpdateSerializer,CompanyInformationContentSerializer
+from app_home.models import (Banner ,HomeContent, CompanyInformation, CompanyInformationContent,ContactPhone,)
+from app_home.api.serializers import (BannerSerializer,HomeContentSerializer,CompanyInformationSerializer, CompanyInformationUpdateSerializer,CompanyInformationContentSerializer ,ContactPhoneSerializer,)
 from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
 from rest_framework.permissions  import IsAdminUser
@@ -300,3 +300,31 @@ def home_content_change_status(request, pk):
     content.is_active = not content.is_active
     content.save()
     return Response({"data": HomeContentSerializer(content).data, "message": "Home content status updated successfully"})
+
+
+@swagger_auto_schema(
+    method="get",
+    operation_summary="List active contact phone numbers",
+    operation_description=(
+        "Returns all active contact phone numbers ordered by sort_order. "
+        "This is a public endpoint and does not require authentication."
+    ),
+    responses={
+        200: ContactPhoneSerializer(many=True),
+    },
+)
+@api_view(["GET"])
+def contact_phone_list(request):
+    contact_phones = ContactPhone.objects.filter(
+        is_active=True
+    ).order_by("sort_order", "id")
+
+    serializer = ContactPhoneSerializer(
+        contact_phones,
+        many=True,
+    )
+
+    return Response({
+        "data": serializer.data,
+        "message": "Contact phone numbers retrieved successfully",
+    })

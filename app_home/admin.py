@@ -6,6 +6,7 @@ from app_home.models import (
     CompanyInformation,
     CompanyInformationContent,
     HomeContent,
+    ContactPhone,
 )
 
 
@@ -162,6 +163,45 @@ class HomeContentAdmin(admin.ModelAdmin):
                 "banner",
                 "discount",
                 "category",
+            )
+        }),
+        ("Display Settings", {
+            "fields": (
+                "sort_order",
+                "is_active",
+            )
+        }),
+    )
+
+@admin.register(ContactPhone)
+class ContactPhoneAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "title",
+        "phone_number",
+        "sort_order",
+        "is_active",
+    )
+
+    list_editable = (
+        "sort_order",
+        "is_active",
+    )
+
+    list_filter = ("is_active",)
+
+    search_fields = (
+        "title",
+        "phone_number",
+    )
+
+    ordering = ("sort_order", "id")
+
+    fieldsets = (
+        ("Contact Information", {
+            "fields": (
+                "title",
+                "phone_number",
             )
         }),
         ("Display Settings", {

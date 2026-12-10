@@ -122,3 +122,17 @@ class CompanyInformationContent(models.Model):
     title = models.CharField(max_length=255)
     value = models.TextField()
     sort_order = models.PositiveIntegerField(default=0)
+
+class ContactPhone(models.Model):
+    title = models.CharField(max_length=100)
+    phone_number = models.CharField(max_length=30)
+    sort_order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ("sort_order", "id")
+        verbose_name = "Contact Phone"
+        verbose_name_plural = "Contact Phones"
+
+    def __str__(self):
+        return f"{self.title} - {self.phone_number}"

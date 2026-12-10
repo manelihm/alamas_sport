@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from app_home.models import Banner ,HomeContent, CompanyInformation, CompanyInformationContent
+from app_home.models import (Banner ,HomeContent, CompanyInformation, CompanyInformationContent,ContactPhone,)
 from app_product.api.serializers import ProductSerializer
 
 
@@ -46,3 +46,13 @@ class CompanyInformationUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = CompanyInformation
         fields = ['title', 'description', 'logo_url']
+
+class ContactPhoneSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ContactPhone
+        fields = [
+            "id",
+            "title",
+            "phone_number",
+            "sort_order",
+        ]

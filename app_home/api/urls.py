@@ -34,7 +34,7 @@ urlpatterns = [
     path('company/contents/<int:pk>/update/', views.company_content_update),
     path('company/contents/<int:pk>/delete/', views.company_content_delete),
     path('company/contents/reorder/', views.company_content_reorder),
-
+    path("contact-phones/", views.contact_phone_list),
     
     path('home-content/', views.home_content_list),
     path('home-content/create/', views.home_content_create),
