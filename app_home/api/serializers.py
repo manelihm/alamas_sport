@@ -30,28 +30,53 @@ class BannerSerializer(serializers.ModelSerializer):
         ]
 
     def validate(self, attrs):
-        image = attrs.get(
+        image = attrs.get("image", serializers.empty)
+        video = attrs.get("video", serializers.empty)
+
+        # بارگذاری ویدیوی جدید: تصویر قبلی حذف شود.
+        if video is not serializers.empty and video is not None:
+            if image is serializers.empty:
+                attrs["image"] = None
+
+        # بارگذاری تصویر جدید: ویدیوی قبلی حذف شود.
+        if image is not serializers.empty and image is not None:
+            if video is serializers.empty:
+                attrs["video"] = None
+
+        current_image = attrs.get(
             "image",
             self.instance.image if self.instance else None,
         )
 
-        video = attrs.get(
+        current_video = attrs.get(
             "video",
             self.instance.video if self.instance else None,
         )
 
-        if not image and not video:
+        if not current_image and not current_video:
             raise serializers.ValidationError(
                 "You must upload an image or a video."
             )
 
-        if image and video:
+        if current_image and current_video:
             raise serializers.ValidationError(
                 "A banner cannot have both image and video."
             )
 
         return attrs
 
+    def validate_video(self, value):
+        if value is None:
+            return value
+
+        allowed_extensions = (".mp4", ".webm", ".mov")
+
+        if not value.name.lower().endswith(allowed_extensions):
+            raise serializers.ValidationError(
+                "Only MP4, WebM and MOV video files are allowed."
+            )
+
+        return value
 
 
 
