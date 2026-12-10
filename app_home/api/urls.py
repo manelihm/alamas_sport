@@ -42,4 +42,9 @@ urlpatterns = [
     path('home-content/<int:pk>/delete/', views.home_content_delete),
     path('home-content/reorder/', views.home_content_reorder),
     path('home-content/<int:pk>/change-status/', views.home_content_change_status),
+
+    path("small-banners/", views.small_banner_list),
+    path("small-banners/create/", views.small_banner_create),
+    path("small-banners/<int:pk>/", views.small_banner_update),
+    path("small-banners/<int:pk>/delete/", views.small_banner_delete),
 ]

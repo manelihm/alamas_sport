@@ -1,7 +1,7 @@
 from rest_framework.decorators import api_view , permission_classes
 from rest_framework.response import Response
-from app_home.models import (Banner ,HomeContent, CompanyInformation, CompanyInformationContent,ContactPhone,)
-from app_home.api.serializers import (BannerSerializer,HomeContentSerializer,CompanyInformationSerializer, CompanyInformationUpdateSerializer,CompanyInformationContentSerializer ,ContactPhoneSerializer,)
+from app_home.models import (Banner ,HomeContent,SmallBanner,CompanyInformation, CompanyInformationContent,ContactPhone,)
+from app_home.api.serializers import (BannerSerializer,HomeContentSerializer,SmallBannerSerializer,CompanyInformationSerializer, CompanyInformationUpdateSerializer,CompanyInformationContentSerializer ,ContactPhoneSerializer,)
 from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
 from rest_framework.permissions  import IsAdminUser
@@ -328,3 +328,120 @@ def contact_phone_list(request):
         "data": serializer.data,
         "message": "Contact phone numbers retrieved successfully",
     })
+
+
+
+@swagger_auto_schema(
+    method="get",
+    operation_summary="List active small banners",
+    responses={200: SmallBannerSerializer(many=True)},
+)
+@api_view(["GET"])
+def small_banner_list(request):
+    banners = SmallBanner.objects.filter(
+        is_active=True
+    ).order_by("sort_order", "id")
+
+    serializer = SmallBannerSerializer(
+        banners,
+        many=True,
+        context={"request": request},
+    )
+
+    return Response({
+        "data": serializer.data,
+        "message": "Small banners retrieved successfully",
+    })
+
+@swagger_auto_schema(
+    method="post",
+    operation_summary="Create a small banner",
+    request_body=SmallBannerSerializer,
+    responses={
+        201: SmallBannerSerializer,
+        400: "Invalid data",
+    },
+)
+@api_view(["POST"])
+@permission_classes([IsAdminUser])
+def small_banner_create(request):
+    serializer = SmallBannerSerializer(
+        data=request.data,
+        context={"request": request},
+    )
+
+    if serializer.is_valid():
+        serializer.save()
+
+        return Response({
+            "data": serializer.data,
+            "message": "Small banner created successfully",
+        }, status=status.HTTP_201_CREATED)
+
+    return Response(
+        serializer.errors,
+        status=status.HTTP_400_BAD_REQUEST,
+    )
+
+@swagger_auto_schema(
+    method="put",
+    operation_summary="Update a small banner",
+    request_body=SmallBannerSerializer,
+    responses={
+        200: SmallBannerSerializer,
+        400: "Invalid data",
+        404: "Not found",
+    },
+)
+@swagger_auto_schema(
+    method="patch",
+    operation_summary="Partially update a small banner",
+    request_body=SmallBannerSerializer,
+    responses={
+        200: SmallBannerSerializer,
+        400: "Invalid data",
+        404: "Not found",
+    },
+)
+@api_view(["PUT", "PATCH"])
+@permission_classes([IsAdminUser])
+def small_banner_update(request, pk):
+    banner = get_object_or_404(SmallBanner, pk=pk)
+
+    serializer = SmallBannerSerializer(
+        banner,
+        data=request.data,
+        partial=(request.method == "PATCH"),
+        context={"request": request},
+    )
+
+    if serializer.is_valid():
+        serializer.save()
+
+        return Response({
+            "data": serializer.data,
+            "message": "Small banner updated successfully",
+        })
+
+    return Response(
+        serializer.errors,
+        status=status.HTTP_400_BAD_REQUEST,
+    )
+
+@swagger_auto_schema(
+    method="delete",
+    operation_summary="Delete a small banner",
+    responses={
+        204: "Deleted successfully",
+        404: "Not found",
+    },
+)
+@api_view(["DELETE"])
+@permission_classes([IsAdminUser])
+def small_banner_delete(request, pk):
+    banner = get_object_or_404(SmallBanner, pk=pk)
+    banner.delete()
+
+    return Response(
+        status=status.HTTP_204_NO_CONTENT
+    )

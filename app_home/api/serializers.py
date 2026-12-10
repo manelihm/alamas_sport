@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from app_home.models import (Banner ,HomeContent, CompanyInformation, CompanyInformationContent,ContactPhone,)
+from app_home.models import (Banner ,HomeContent, CompanyInformation,SmallBanner, CompanyInformationContent,ContactPhone,)
 from app_product.api.serializers import ProductSerializer
 
 
@@ -55,4 +55,17 @@ class ContactPhoneSerializer(serializers.ModelSerializer):
             "title",
             "phone_number",
             "sort_order",
+        ]
+
+class SmallBannerSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SmallBanner
+        fields = [
+            "id",
+            "title",
+            "text",
+            "image",
+            "detail_link",
+            "sort_order",
+            "is_active",
         ]

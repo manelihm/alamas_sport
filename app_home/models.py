@@ -136,3 +136,19 @@ class ContactPhone(models.Model):
 
     def __str__(self):
         return f"{self.title} - {self.phone_number}"
+
+class SmallBanner(models.Model):
+    title = models.CharField(max_length=255)
+    text = models.TextField()
+    image = models.ImageField(upload_to="small_banners/")
+    detail_link = models.CharField(max_length=500)
+    sort_order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ("sort_order", "id")
+        verbose_name = "Small Banner"
+        verbose_name_plural = "Small Banners"
+
+    def __str__(self):
+        return self.title

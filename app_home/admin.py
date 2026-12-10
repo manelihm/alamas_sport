@@ -7,6 +7,7 @@ from app_home.models import (
     CompanyInformationContent,
     HomeContent,
     ContactPhone,
+    SmallBanner,
 )
 
 
@@ -211,3 +212,60 @@ class ContactPhoneAdmin(admin.ModelAdmin):
             )
         }),
     )
+
+@admin.register(SmallBanner)
+class SmallBannerAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "title",
+        "image_preview",
+        "detail_link",
+        "sort_order",
+        "is_active",
+    )
+
+    list_editable = (
+        "sort_order",
+        "is_active",
+    )
+
+    list_filter = ("is_active",)
+
+    search_fields = (
+        "title",
+        "text",
+    )
+
+    ordering = ("sort_order", "id")
+
+    readonly_fields = ("image_preview",)
+
+    fieldsets = (
+        ("Banner Information", {
+            "fields": (
+                "title",
+                "text",
+                "image",
+                "image_preview",
+                "detail_link",
+            )
+        }),
+        ("Display Settings", {
+            "fields": (
+                "sort_order",
+                "is_active",
+            )
+        }),
+    )
+
+    @admin.display(description="Image Preview")
+    def image_preview(self, obj):
+        if not obj or not obj.image:
+            return "No image"
+
+        return format_html(
+            '<img src="{}" '
+            'style="max-width:240px; max-height:120px; '
+            'object-fit:contain;" />',
+            obj.image.url,
+        )
