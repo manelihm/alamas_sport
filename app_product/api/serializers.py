@@ -458,6 +458,7 @@ class ProductOptionSerializer(serializers.ModelSerializer):
             "retail_discount_price",
             "retail_discount_amount",
             "retail_discount_percentage",
+            "wholesale_min_quantity",
             "wholesale_original_price",
             "wholesale_discount_price",
             "wholesale_discount_amount",
@@ -511,6 +512,7 @@ class ProductVariantSerializer(serializers.ModelSerializer):
             "is_active",
             "pricing",
             "active_discount",
+            "wholesale_min_quantity",
         ]
 class ProductOptionCreateSerializer(serializers.ModelSerializer):
 
