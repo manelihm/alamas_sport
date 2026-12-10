@@ -266,6 +266,9 @@ class ProductAdmin(nested_admin.NestedModelAdmin):
             obj.sport.values_list("name", flat=True)
         )
     form = ProductAdminForm
+    def get_queryset(self, request):
+        queryset = super().get_queryset(request)
+        return queryset.prefetch_related("sport")
     autocomplete_fields = ("category", "brand", "sport")
     list_display = (
         "id",
@@ -297,7 +300,7 @@ class ProductAdmin(nested_admin.NestedModelAdmin):
 
     ordering = ("-id",)
     list_per_page = 25
-    list_select_related = ("category","brand","sport")
+    list_select_related = ("category","brand")
     save_on_top = True
 
     fieldsets = (

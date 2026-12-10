@@ -384,6 +384,78 @@ def product_list(request):
         products = products.filter(
             sport__id__in=sport_ids
         ).distinct()
+
+        # Retail and wholesale price filters
+
+    price_parameters = [
+        ("min_retail_price", "retail_price", "gte"),
+        ("max_retail_price", "retail_price", "lte"),
+        ("min_wholesale_price", "wholesale_price", "gte"),
+        ("max_wholesale_price", "wholesale_price", "lte"),
+    ]
+
+    price_values = {}
+
+    for parameter, field, lookup in price_parameters:
+        raw_value = request.query_params.get(parameter)
+
+        if raw_value is None or not raw_value.strip():
+            continue
+
+        try:
+            value = Decimal(raw_value.strip())
+
+            if not value.is_finite() or value < 0:
+                raise ValueError
+
+        except (InvalidOperation, TypeError, ValueError):
+            return Response(
+                {"error": f"{parameter} must be a valid non-negative number."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        price_values[parameter] = value
+
+    # Validate minimum and maximum price ranges
+
+    price_ranges = [
+        ("min_retail_price", "max_retail_price"),
+        ("min_wholesale_price", "max_wholesale_price"),
+    ]
+
+    for min_param, max_param in price_ranges:
+        minimum = price_values.get(min_param)
+        maximum = price_values.get(max_param)
+
+        if (
+            minimum is not None
+            and maximum is not None
+            and minimum > maximum
+        ):
+            return Response(
+                {"error": f"{min_param} cannot be greater than {max_param}."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+    # Apply all price conditions to the SAME active ProductOption queryset.
+    # This ensures all price filters match one and the same product option.
+
+    if price_values:
+        matching_options = ProductOption.objects.filter(
+            product__in=products,
+            product__is_active=True,
+            is_active=True,
+        )
+
+        for parameter, field, lookup in price_parameters:
+            if parameter in price_values:
+                matching_options = matching_options.filter(
+                    **{f"{field}__{lookup}": price_values[parameter]}
+                )
+
+        products = products.filter(
+            id__in=matching_options.values("product_id")
+        ).distinct()
     paginator = Paginator(products, 10)
 
     raw_page_number = request.query_params.get('page', '1')

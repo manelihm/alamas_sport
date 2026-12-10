@@ -623,6 +623,7 @@ class ProductDetailSerializer(serializers.ModelSerializer):
             "gender",
             "category",
             "brands",
+            "sport",
             "is_active",
             "is_trending",
             "default_variant_id",
