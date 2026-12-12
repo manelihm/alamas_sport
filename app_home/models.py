@@ -5,6 +5,8 @@ from io import BytesIO
 from PIL import Image, ImageOps
 from django.core.files.base import ContentFile
 from django.core.exceptions import ValidationError
+from django.core.validators import FileExtensionValidator
+
 
 def resize_banner_image(uploaded_file):
     target_size = (1920, 1080)
@@ -82,6 +84,11 @@ class Banner(models.Model):
         upload_to='banner/videos/',
         null=True,
         blank=True,
+        validators=[
+            FileExtensionValidator(
+                allowed_extensions=['mp4', 'webm', 'mov']
+            )
+        ],
     )
     button_link = models.CharField(max_length=122)
     button_text = models.CharField(max_length=122)

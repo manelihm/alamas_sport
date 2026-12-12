@@ -27,6 +27,7 @@ class BannerSerializer(serializers.ModelSerializer):
             "button_link",
             "button_text",
             "sort_order",
+            "is_active",
         ]
 
     def validate(self, attrs):
