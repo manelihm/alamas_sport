@@ -14,7 +14,7 @@ from rest_framework.decorators import (
     permission_classes,
     parser_classes,
 )
-from django.db.models import Q, Prefetch
+from django.db.models import Q, Prefetch, Exists, OuterRef
 
 
 from decimal import Decimal, InvalidOperation
@@ -28,7 +28,7 @@ from app_product.models import (
 )
 from app_product.api.serializers import (
     BrandSerializer,CategorySerializer,SportSerializer, ProductSerializer, ProductDetailSerializer,
-    ProductColorSerializer, ProductSizeSerializer,
+    ProductColorSerializer, ProductSizeSerializer,DiscountProductSerializer,
     ProductMaterialSerializer, ProductOptionCreateSerializer, DiscountSerializer ,DiscountCodeSerializer, DiscountCodeApplySerializer ,ProductImageReadSerializer,
     ProductImageUploadSerializer,CategoryTreeSerializer
 )
@@ -1279,25 +1279,25 @@ def product_option_update_price(request, pk):
 
 @swagger_auto_schema(
     method='get',
-    operation_summary="List discounted products with exact variants",
+    operation_summary="List products with active discounts",
     operation_description=(
-        "Returns active products with active discounted options only. "
-        "Each option includes its color, size, material and discounted prices."
+        "Returns active products that have at least one active "
+        "discount on an active product option. Only discounted "
+        "active options are included."
     ),
-    responses={200: ProductSerializer(many=True)}
+    responses={200: DiscountProductSerializer(many=True)}
 )
 @api_view(['GET'])
 def discount_product_list(request):
     now = timezone.now()
 
+    # Only active options with discounts valid at the current time.
     discounted_options = (
         ProductOption.objects.filter(
             is_active=True,
-            product__is_active=True,
             discounts__start_at__lte=now,
             discounts__end_at__gte=now,
         )
-        .distinct()
         .select_related(
             "product",
             "color",
@@ -1308,25 +1308,32 @@ def discount_product_list(request):
             "images",
             "discounts",
         )
+        .distinct()
         .order_by("id")
     )
 
+    # Check whether each product has at least one valid option.
+    active_discounted_options = ProductOption.objects.filter(
+        product_id=OuterRef("pk"),
+        is_active=True,
+        discounts__start_at__lte=now,
+        discounts__end_at__gte=now,
+    )
+
     products = (
-        Product.objects.filter(
-            is_active=True,
-            options__in=discounted_options,
-        )
-        .distinct()
+        Product.objects.filter(is_active=True)
+        .filter(Exists(active_discounted_options))
+        .order_by("id")
         .prefetch_related(
             Prefetch(
                 "options",
                 queryset=discounted_options,
+                to_attr="discounted_options",
             )
         )
-        .order_by("id")
     )
 
-    serializer = ProductSerializer(
+    serializer = DiscountProductSerializer(
         products,
         many=True,
         context={"request": request},

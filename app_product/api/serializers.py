@@ -604,7 +604,15 @@ class ProductSerializer(serializers.ModelSerializer):
             context=self.context,
         ).data
 
+class DiscountProductSerializer(ProductSerializer):
+    options = serializers.SerializerMethodField()
 
+    def get_options(self, obj):
+        return ProductOptionSerializer(
+            obj.discounted_options,
+            many=True,
+            context=self.context,
+        ).data
 class ProductDetailSerializer(serializers.ModelSerializer):
     brands = serializers.SerializerMethodField()
     attributes = serializers.SerializerMethodField()
