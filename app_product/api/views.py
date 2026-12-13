@@ -14,7 +14,7 @@ from rest_framework.decorators import (
     permission_classes,
     parser_classes,
 )
-from django.db.models import Q
+from django.db.models import Q, Prefetch
 
 
 from decimal import Decimal, InvalidOperation
@@ -1279,26 +1279,63 @@ def product_option_update_price(request, pk):
 
 @swagger_auto_schema(
     method='get',
-    operation_summary="List discounted products",
-    operation_description="Returns active products that have at least one option with a currently active discount.",
+    operation_summary="List discounted products with exact variants",
+    operation_description=(
+        "Returns active products with active discounted options only. "
+        "Each option includes its color, size, material and discounted prices."
+    ),
     responses={200: ProductSerializer(many=True)}
 )
 @api_view(['GET'])
 def discount_product_list(request):
     now = timezone.now()
-    products = Product.objects.filter(
-        is_active=True,
-        options__discounts__start_at__lte=now,
-        options__discounts__end_at__gte=now
-    ).distinct()
+
+    discounted_options = (
+        ProductOption.objects.filter(
+            is_active=True,
+            product__is_active=True,
+            discounts__start_at__lte=now,
+            discounts__end_at__gte=now,
+        )
+        .distinct()
+        .select_related(
+            "product",
+            "color",
+            "size",
+            "material",
+        )
+        .prefetch_related(
+            "images",
+            "discounts",
+        )
+        .order_by("id")
+    )
+
+    products = (
+        Product.objects.filter(
+            is_active=True,
+            options__in=discounted_options,
+        )
+        .distinct()
+        .prefetch_related(
+            Prefetch(
+                "options",
+                queryset=discounted_options,
+            )
+        )
+        .order_by("id")
+    )
+
     serializer = ProductSerializer(
         products,
         many=True,
-        context={'request': request}
-)
-    return Response({"data": serializer.data, "message": "Discount product list retrieved successfully"})
+        context={"request": request},
+    )
 
-
+    return Response({
+        "data": serializer.data,
+        "message": "Discount product list retrieved successfully",
+    })
 @swagger_auto_schema(
     method='post',
     operation_summary="Create a new discount",
