@@ -30,7 +30,7 @@ def resize_product_image(uploaded_file):
                 image.mode == "P" and "transparency" in image.info
             ):
                 image = image.convert("RGBA")
-                background = Image.new("RGBA", image.size, "white")
+                background = Image.new("RGBA", image.size, "black")
                 background.alpha_composite(image)
                 image = background.convert("RGB")
             else:
@@ -39,7 +39,7 @@ def resize_product_image(uploaded_file):
             resampling = getattr(Image, "Resampling", Image)
             image.thumbnail(target_size, resampling.LANCZOS)
 
-            canvas = Image.new("RGB", target_size, "white")
+            canvas = Image.new("RGB", target_size, "black")
 
             x = (target_size[0] - image.width) // 2
             y = (target_size[1] - image.height) // 2

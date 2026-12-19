@@ -1,4 +1,9 @@
-from rest_framework.decorators import api_view , permission_classes
+from rest_framework.decorators import (
+    api_view,
+    permission_classes,
+    parser_classes,
+)
+from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework.response import Response
 from app_home.models import (Banner ,HomeContent,SmallBanner,CompanyInformation, CompanyInformationContent,ContactPhone,)
 from app_home.api.serializers import (BannerSerializer,HomeContentSerializer,SmallBannerSerializer,CompanyInformationSerializer, CompanyInformationUpdateSerializer,CompanyInformationContentSerializer ,ContactPhoneSerializer,)
@@ -364,6 +369,7 @@ def small_banner_list(request):
 )
 @api_view(["POST"])
 @permission_classes([IsAdminUser])
+@parser_classes([MultiPartParser, FormParser])
 def small_banner_create(request):
     serializer = SmallBannerSerializer(
         data=request.data,
@@ -375,7 +381,7 @@ def small_banner_create(request):
 
         return Response({
             "data": serializer.data,
-            "message": "Small banner created successfully",
+            "message": "Announcement created successfully",
         }, status=status.HTTP_201_CREATED)
 
     return Response(
@@ -405,6 +411,7 @@ def small_banner_create(request):
 )
 @api_view(["PUT", "PATCH"])
 @permission_classes([IsAdminUser])
+@parser_classes([MultiPartParser, FormParser])
 def small_banner_update(request, pk):
     banner = get_object_or_404(SmallBanner, pk=pk)
 
@@ -420,14 +427,13 @@ def small_banner_update(request, pk):
 
         return Response({
             "data": serializer.data,
-            "message": "Small banner updated successfully",
+            "message": "Announcement updated successfully",
         })
 
     return Response(
         serializer.errors,
         status=status.HTTP_400_BAD_REQUEST,
     )
-
 @swagger_auto_schema(
     method="delete",
     operation_summary="Delete a small banner",

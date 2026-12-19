@@ -219,8 +219,9 @@ class SmallBannerAdmin(admin.ModelAdmin):
     list_display = (
         "id",
         "title",
+        "icon",
         "image_preview",
-        "detail_link",
+        "catalog_preview",
         "sort_order",
         "is_active",
     )
@@ -230,24 +231,44 @@ class SmallBannerAdmin(admin.ModelAdmin):
         "is_active",
     )
 
-    list_filter = ("is_active",)
+    list_filter = (
+        "is_active",
+        "icon",
+    )
 
     search_fields = (
         "title",
         "text",
+        "description",
     )
 
     ordering = ("sort_order", "id")
 
-    readonly_fields = ("image_preview",)
+    readonly_fields = (
+        "image_preview",
+        "catalog_preview",
+    )
 
     fieldsets = (
-        ("Banner Information", {
+        ("Announcement Bar", {
             "fields": (
                 "title",
                 "text",
+                "icon",
+            )
+        }),
+        ("Popup Content", {
+            "fields": (
                 "image",
                 "image_preview",
+                "description",
+                "catalog_file",
+                "catalog_preview",
+            )
+        }),
+        ("Optional Button", {
+            "fields": (
+                "button_text",
                 "detail_link",
             )
         }),
@@ -269,4 +290,14 @@ class SmallBannerAdmin(admin.ModelAdmin):
             'style="max-width:240px; max-height:120px; '
             'object-fit:contain;" />',
             obj.image.url,
+        )
+
+    @admin.display(description="Catalog PDF")
+    def catalog_preview(self, obj):
+        if not obj or not obj.catalog_file:
+            return "No catalog"
+
+        return format_html(
+            '<a href="{}" target="_blank">View PDF</a>',
+            obj.catalog_file.url,
         )

@@ -168,17 +168,65 @@ class ContactPhone(models.Model):
         return f"{self.title} - {self.phone_number}"
 
 class SmallBanner(models.Model):
+    ICON_CHOICES = [
+        ("tag", "Tag"),
+        ("gift", "Gift"),
+        ("megaphone", "Megaphone"),
+        ("star", "Star"),
+        ("book", "Catalog"),
+        ("info", "Information"),
+    ]
+
     title = models.CharField(max_length=255)
     text = models.TextField()
-    image = models.ImageField(upload_to="small_banners/")
-    detail_link = models.CharField(max_length=500)
+
+    image = models.ImageField(
+        upload_to="small_banners/",
+        null=True,
+        blank=True,
+    )
+
+    description = models.TextField(
+        blank=True,
+        default="",
+    )
+
+    catalog_file = models.FileField(
+        upload_to="small_banners/catalogs/",
+        null=True,
+        blank=True,
+        validators=[
+            FileExtensionValidator(
+                allowed_extensions=["pdf"]
+            )
+        ],
+    )
+
+    icon = models.CharField(
+        max_length=30,
+        choices=ICON_CHOICES,
+        default="tag",
+    )
+
+    detail_link = models.CharField(
+        max_length=500,
+        blank=True,
+        default="",
+    )
+
+    button_text = models.CharField(
+        max_length=100,
+        blank=True,
+        default="",
+    )
+
     sort_order = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)
 
     class Meta:
         ordering = ("sort_order", "id")
-        verbose_name = "Small Banner"
-        verbose_name_plural = "Small Banners"
+        verbose_name = "Special Announcement"
+        verbose_name_plural = "Special Announcements"
 
     def __str__(self):
         return self.title
