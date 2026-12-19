@@ -7,7 +7,23 @@ from django.core.files.base import ContentFile
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
 
+from django.core.exceptions import ValidationError
+from django.core.validators import FileExtensionValidator
 
+
+def validate_pdf_file(value):
+    max_size = 15 * 1024 * 1024
+
+    if value.size > max_size:
+        raise ValidationError("PDF file size must not exceed 15 MB.")
+
+    position = value.tell()
+    value.seek(0)
+    header = value.read(5)
+    value.seek(position)
+
+    if header != b"%PDF-":
+        raise ValidationError("The uploaded file is not a valid PDF.")
 def resize_banner_image(uploaded_file):
     target_size = (1920, 1080)
 
@@ -196,12 +212,10 @@ class SmallBanner(models.Model):
         null=True,
         blank=True,
         validators=[
-            FileExtensionValidator(
-                allowed_extensions=["pdf"]
-            )
+            FileExtensionValidator(allowed_extensions=["pdf"]),
+            validate_pdf_file,
         ],
     )
-
     icon = models.CharField(
         max_length=30,
         choices=ICON_CHOICES,

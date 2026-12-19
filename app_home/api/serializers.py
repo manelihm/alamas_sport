@@ -150,15 +150,18 @@ class SmallBannerSerializer(serializers.ModelSerializer):
             return value
 
         if not value.name.lower().endswith(".pdf"):
-            raise serializers.ValidationError(
-                "Only PDF files are allowed."
-            )
+            raise serializers.ValidationError("Only PDF files are allowed.")
 
         max_size = 15 * 1024 * 1024
-
         if value.size > max_size:
-            raise serializers.ValidationError(
-                "PDF file size must not exceed 15 MB."
-            )
+            raise serializers.ValidationError("PDF file size must not exceed 15 MB.")
+
+        position = value.tell()
+        value.seek(0)
+        header = value.read(5)
+        value.seek(position)
+
+        if header != b"%PDF-":
+            raise serializers.ValidationError("The uploaded file is not a valid PDF.")
 
         return value
