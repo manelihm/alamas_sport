@@ -338,24 +338,21 @@ def contact_phone_list(request):
 
 @swagger_auto_schema(
     method="get",
-    operation_summary="List active small banners",
-    responses={200: SmallBannerSerializer(many=True)},
+    operation_summary="Get the active small banner",
+    responses={200: SmallBannerSerializer},
 )
 @api_view(["GET"])
 def small_banner_list(request):
-    banners = SmallBanner.objects.filter(
-        is_active=True
-    ).order_by("sort_order", "id")
+    banner = SmallBanner.objects.order_by("id").first()
 
     serializer = SmallBannerSerializer(
-        banners,
-        many=True,
+        banner,
         context={"request": request},
     )
 
     return Response({
-        "data": serializer.data,
-        "message": "Small banners retrieved successfully",
+        "data": serializer.data if banner else None,
+        "message": "Small banner retrieved successfully",
     })
 
 @swagger_auto_schema(
@@ -371,6 +368,11 @@ def small_banner_list(request):
 @permission_classes([IsAdminUser])
 @parser_classes([MultiPartParser, FormParser])
 def small_banner_create(request):
+    if SmallBanner.objects.exists():
+        return Response(
+            {"message": "Only one small banner is allowed."},
+            status=status.HTTP_400_BAD_REQUEST,
+    )
     serializer = SmallBannerSerializer(
         data=request.data,
         context={"request": request},

@@ -119,49 +119,12 @@ class ContactPhoneSerializer(serializers.ModelSerializer):
         ]
 
 class SmallBannerSerializer(serializers.ModelSerializer):
-    image = serializers.ImageField(
-        required=False,
-        allow_null=True,
-    )
-
-    catalog_file = serializers.FileField(
-        required=False,
-        allow_null=True,
-    )
-
     class Meta:
         model = SmallBanner
         fields = [
             "id",
+            "banner_image",
+            "modal_image",
             "title",
-            "text",
-            "icon",
-            "image",
             "description",
-            "catalog_file",
-            "detail_link",
-            "button_text",
-            "sort_order",
-            "is_active",
         ]
-
-    def validate_catalog_file(self, value):
-        if value is None:
-            return value
-
-        if not value.name.lower().endswith(".pdf"):
-            raise serializers.ValidationError("Only PDF files are allowed.")
-
-        max_size = 15 * 1024 * 1024
-        if value.size > max_size:
-            raise serializers.ValidationError("PDF file size must not exceed 15 MB.")
-
-        position = value.tell()
-        value.seek(0)
-        header = value.read(5)
-        value.seek(position)
-
-        if header != b"%PDF-":
-            raise serializers.ValidationError("The uploaded file is not a valid PDF.")
-
-        return value

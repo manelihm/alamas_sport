@@ -7,9 +7,6 @@ from django.core.files.base import ContentFile
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
 
-from django.core.exceptions import ValidationError
-from django.core.validators import FileExtensionValidator
-
 
 def validate_pdf_file(value):
     max_size = 15 * 1024 * 1024
@@ -184,19 +181,15 @@ class ContactPhone(models.Model):
         return f"{self.title} - {self.phone_number}"
 
 class SmallBanner(models.Model):
-    ICON_CHOICES = [
-        ("tag", "Tag"),
-        ("gift", "Gift"),
-        ("megaphone", "Megaphone"),
-        ("star", "Star"),
-        ("book", "Catalog"),
-        ("info", "Information"),
-    ]
-
     title = models.CharField(max_length=255)
-    text = models.TextField()
 
-    image = models.ImageField(
+    banner_image = models.ImageField(
+        upload_to="small_banners/",
+        null=True,
+        blank=True,
+    )
+
+    modal_image = models.ImageField(
         upload_to="small_banners/",
         null=True,
         blank=True,
@@ -207,38 +200,7 @@ class SmallBanner(models.Model):
         default="",
     )
 
-    catalog_file = models.FileField(
-        upload_to="small_banners/catalogs/",
-        null=True,
-        blank=True,
-        validators=[
-            FileExtensionValidator(allowed_extensions=["pdf"]),
-            validate_pdf_file,
-        ],
-    )
-    icon = models.CharField(
-        max_length=30,
-        choices=ICON_CHOICES,
-        default="tag",
-    )
-
-    detail_link = models.CharField(
-        max_length=500,
-        blank=True,
-        default="",
-    )
-
-    button_text = models.CharField(
-        max_length=100,
-        blank=True,
-        default="",
-    )
-
-    sort_order = models.PositiveIntegerField(default=0)
-    is_active = models.BooleanField(default=True)
-
     class Meta:
-        ordering = ("sort_order", "id")
         verbose_name = "Special Announcement"
         verbose_name_plural = "Special Announcements"
 

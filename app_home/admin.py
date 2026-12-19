@@ -219,85 +219,45 @@ class SmallBannerAdmin(admin.ModelAdmin):
     list_display = (
         "id",
         "title",
-        "icon",
-        "image_preview",
-        "catalog_preview",
-        "sort_order",
-        "is_active",
+        "banner_preview",
+        "modal_preview",
     )
 
-    list_editable = (
-        "sort_order",
-        "is_active",
+    search_fields = ("title", "description")
+
+    readonly_fields = (
+        "banner_preview",
+        "modal_preview",
     )
 
-    list_filter = (
-        "is_active",
-        "icon",
-    )
-
-    search_fields = (
+    fields = (
         "title",
-        "text",
+        "banner_image",
+        "banner_preview",
+        "modal_image",
+        "modal_preview",
         "description",
     )
 
-    ordering = ("sort_order", "id")
+    def has_add_permission(self, request):
+        return not SmallBanner.objects.exists()
 
-    readonly_fields = (
-        "image_preview",
-        "catalog_preview",
-    )
-
-    fieldsets = (
-        ("Announcement Bar", {
-            "fields": (
-                "title",
-                "text",
-                "icon",
-            )
-        }),
-        ("Popup Content", {
-            "fields": (
-                "image",
-                "image_preview",
-                "description",
-                "catalog_file",
-                "catalog_preview",
-            )
-        }),
-        ("Optional Button", {
-            "fields": (
-                "button_text",
-                "detail_link",
-            )
-        }),
-        ("Display Settings", {
-            "fields": (
-                "sort_order",
-                "is_active",
-            )
-        }),
-    )
-
-    @admin.display(description="Image Preview")
-    def image_preview(self, obj):
-        if not obj or not obj.image:
+    @admin.display(description="Main Banner Preview")
+    def banner_preview(self, obj):
+        if not obj or not obj.banner_image:
             return "No image"
 
         return format_html(
-            '<img src="{}" '
-            'style="max-width:240px; max-height:120px; '
-            'object-fit:contain;" />',
-            obj.image.url,
+            '<img src="{}" style="max-width:240px;max-height:120px;object-fit:contain;" />',
+            obj.banner_image.url,
         )
 
-    @admin.display(description="Catalog PDF")
-    def catalog_preview(self, obj):
-        if not obj or not obj.catalog_file:
-            return "No catalog"
+    @admin.display(description="Modal Image Preview")
+    def modal_preview(self, obj):
+        if not obj or not obj.modal_image:
+            return "No image"
 
         return format_html(
-            '<a href="{}" target="_blank">View PDF</a>',
-            obj.catalog_file.url,
+            '<img src="{}" style="max-width:240px;max-height:160px;object-fit:contain;" />',
+            obj.modal_image.url,
         )
