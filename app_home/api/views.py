@@ -372,7 +372,7 @@ def small_banner_create(request):
         return Response(
             {"message": "Only one small banner is allowed."},
             status=status.HTTP_400_BAD_REQUEST,
-    )
+        )
     serializer = SmallBannerSerializer(
         data=request.data,
         context={"request": request},
