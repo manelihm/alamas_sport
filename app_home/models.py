@@ -201,8 +201,8 @@ class SmallBanner(models.Model):
     )
 
     class Meta:
-        verbose_name = "Special Announcement"
-        verbose_name_plural = "Special Announcements"
+        verbose_name = "Small Banner"
+        verbose_name_plural = "Small Banner"
 
     def __str__(self):
         return self.title
