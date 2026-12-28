@@ -114,53 +114,83 @@ def verify_registration_code(request):
 @swagger_auto_schema(
     method='post',
     operation_summary="Register",
-    operation_description="Completes registration using the verification token from the previous step, along with a chosen username and password. The verification token expires after 10 minutes.",
+    operation_description=(
+        "Completes registration using the verification token "
+        "received after verifying the phone number. "
+        "No username or password is required."
+    ),
     request_body=RegisterSerializer,
-    responses={201: "Account created successfully", 400: "Invalid data or expired token"}
+    responses={
+        201: "Account created successfully",
+        400: "Invalid data or expired token",
+    }
 )
 @api_view(['POST'])
 def register(request):
     serializer = RegisterSerializer(data=request.data)
-    if not serializer.is_valid():
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    token = serializer.validated_data['verification_token']
+    if not serializer.is_valid():
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    token = serializer.validated_data["verification_token"]
 
     try:
         data = signing.loads(token, max_age=600)
     except signing.BadSignature:
-        return Response({"error": "Invalid or tampered verification token."}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(
+            {"error": "Invalid or tampered verification token."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
     except signing.SignatureExpired:
-        return Response({"error": "Verification token has expired. Please verify your phone number again."}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(
+            {
+                "error": (
+                    "Verification token has expired. "
+                    "Please verify your phone number again."
+                )
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
-    if data.get('purpose') != 'register':
-        return Response({"error": "Invalid token purpose."}, status=status.HTTP_400_BAD_REQUEST)
+    if data.get("purpose") != "register":
+        return Response(
+            {"error": "Invalid token purpose."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
-    phone_number = data['phone_number']
+    phone_number = data.get("phone_number")
 
-    if User.objects.filter(phone_number=phone_number, is_phone_verified=True).exists():
-        return Response({"error": "This phone number is already registered."}, status=status.HTTP_400_BAD_REQUEST)
+    if not phone_number:
+        return Response(
+            {"error": "Invalid verification token."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
-    password = serializer.validated_data['password']
-    try:
-        validate_password(password)
-    except DjangoValidationError as e:
-        return Response({"password": list(e.messages)}, status=status.HTTP_400_BAD_REQUEST)
+    if User.objects.filter(
+        phone_number=phone_number,
+        is_phone_verified=True,
+    ).exists():
+        return Response(
+            {"error": "This phone number is already registered."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
     with transaction.atomic():
         user = User.objects.create_user(
             phone_number=phone_number,
-            password=password,
+            password=None,
             is_phone_verified=True,
         )
 
-        UserProfile.objects.create(
-            user=user,
-            first_name=serializer.validated_data.get("first_name", ""),
-            last_name=serializer.validated_data.get("last_name", ""),
-        )
-    return Response({"message": "Account created successfully."}, status=status.HTTP_201_CREATED)
+        UserProfile.objects.create(user=user)
 
+    return Response(
+        {"message": "Account created successfully."},
+        status=status.HTTP_201_CREATED,
+    )
 
 @swagger_auto_schema(
     method='post',

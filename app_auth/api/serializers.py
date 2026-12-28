@@ -24,14 +24,6 @@ class VerifyCodeSerializer(serializers.Serializer):
 
 class RegisterSerializer(serializers.Serializer):
     verification_token = serializers.CharField()
-    username = serializers.CharField(max_length=50)
-    password = serializers.CharField(min_length=8, write_only=True)
-    first_name = serializers.CharField(
-        max_length=50, required=False, allow_blank=True
-    )
-    last_name = serializers.CharField(
-        max_length=50, required=False, allow_blank=True
-    )
 
 
 class LoginSerializer(serializers.Serializer):

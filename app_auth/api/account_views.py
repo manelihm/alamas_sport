@@ -64,7 +64,7 @@ def my_account(request):
     operation_id="updateMyAccount",
     operation_summary="Update My Account",
     operation_description=(
-        "Updates the authenticated user's username, first name, last name, "
+        "Updates the authenticated user's , first name, last name, "
         "gender, or profile image. Phone number, role, status, and verification "
         "fields cannot be modified through this endpoint. Use multipart/form-data "
         "when uploading an image."
