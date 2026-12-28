@@ -7,7 +7,7 @@ from django.utils import timezone
 from datetime import timedelta
 from drf_yasg.utils import swagger_auto_schema
 from django.db import models
-from app_auth.models import User,PhoneVerification
+from app_auth.models import User, UserProfile, PhoneVerification
 from app_auth.api.serializers import SendVerificationCodeSerializer
 from app_auth.utils import (
     generate_verification_code,
@@ -147,22 +147,25 @@ def register(request):
     except DjangoValidationError as e:
         return Response({"password": list(e.messages)}, status=status.HTTP_400_BAD_REQUEST)
 
-    user = User.objects.create_user(
-        phone_number=phone_number,
-        password=password,
-        username=serializer.validated_data['username'],
-        first_name=serializer.validated_data.get('first_name', ''),
-        last_name=serializer.validated_data.get('last_name', ''),
-        is_phone_verified=True,
-    )
+    with transaction.atomic():
+        user = User.objects.create_user(
+            phone_number=phone_number,
+            password=password,
+            is_phone_verified=True,
+        )
 
+        UserProfile.objects.create(
+            user=user,
+            first_name=serializer.validated_data.get("first_name", ""),
+            last_name=serializer.validated_data.get("last_name", ""),
+        )
     return Response({"message": "Account created successfully."}, status=status.HTTP_201_CREATED)
 
 
 @swagger_auto_schema(
     method='post',
     operation_summary="Login",
-    operation_description="Logs in a user using either their phone number or username, along with their password. Returns access and refresh JWT tokens on success.",
+    operation_description="Logs in a user using either their phone number , along with their password. Returns access and refresh JWT tokens on success.",
     request_body=LoginSerializer,
     responses={200: "Access and refresh tokens returned", 400: "Invalid credentials"}
 )
@@ -175,12 +178,12 @@ def login(request):
     identifier = serializer.validated_data['identifier']
     password = serializer.validated_data['password']
 
-    user = User.objects.filter(phone_number=identifier).first() or User.objects.filter(username=identifier).first()
+    user = User.objects.filter(phone_number=identifier).first()
 
-    if user is None or not user.check_password(password):
-        return Response({"error": "Invalid phone number/username or password."}, status=status.HTTP_400_BAD_REQUEST)
-
-    if not user.is_active or user.status != "active":
+    return Response(
+            {"error": "Invalid phone number or password."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
         return Response(
             {"error": "This account is inactive or blocked."},
             status=status.HTTP_400_BAD_REQUEST,
@@ -240,13 +243,13 @@ def send_login_code(request):
     phone_number = serializer.validated_data['phone_number']
     PhoneVerification.objects.filter(
     phone=phone_number,
-    purpose="passwordless_login",).delete()
+    purpose="login",).delete()
     code = generate_verification_code()
 
     PhoneVerification.objects.create(
         phone=phone_number,
         code_hash=hash_code(code),
-        purpose='passwordless_login',
+        purpose='login',
         expires_at=timezone.now() + timedelta(minutes=2),
     )
 
@@ -272,7 +275,7 @@ def login_with_code(request):
     code = serializer.validated_data['code']
 
     verification = PhoneVerification.objects.filter(
-        phone=phone_number, purpose='passwordless_login'
+        phone=phone_number, purpose='login'
     ).order_by('-created_at').first()
 
     if not verification:
@@ -406,12 +409,14 @@ def reset_password(request):
 @api_view(['GET'])
 @permission_classes([IsSuperUser])
 def user_list(request):
-    users = User.objects.all()
+    users = User.objects.select_related("profile").all()
     search = request.GET.get('search')
     if search:
-        users = users.filter(
-            models.Q(phone_number__icontains=search) | models.Q(username__icontains=search)
-        )
+       users = users.filter(
+            models.Q(phone_number__icontains=search)
+            | models.Q(profile__first_name__icontains=search)
+            | models.Q(profile__last_name__icontains=search)
+        ).distinct()
     serializer = UserListSerializer(users, many=True)
     return Response({
     "data": serializer.data,
