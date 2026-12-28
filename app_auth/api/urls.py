@@ -21,7 +21,7 @@ from rest_framework_simplejwt.views import TokenRefreshView
 
 urlpatterns = [
     path('verify-code/', views.verify_registration_code),
-    path('register/', views.register),
+    path('register/', views.send_verification_code),
     path('login/', views.login),
     path('refresh-token/', TokenRefreshView.as_view()),
     path('logout/', views.logout),
