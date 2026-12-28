@@ -1,0 +1,310 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#090909">
+
+    <title>Admin Login | Alamas Sport</title>
+
+    <style>
+        :root {
+            --alamas-black: #090909;
+            --alamas-dark: #151515;
+            --alamas-card: #1c1c1e;
+            --alamas-border: #383238;
+            --alamas-burgundy: #a50046;
+            --alamas-burgundy-hover: #c00052;
+            --alamas-cream: #f0dfca;
+            --alamas-white: #ffffff;
+            --alamas-muted: #c0b2a7;
+            --alamas-input: #242124;
+            --alamas-input-border: #66515b;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            min-height: 100%;
+            margin: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: var(--alamas-black);
+            color: var(--alamas-cream);
+            font-family: Arial, sans-serif;
+        }
+
+        .login-container {
+            width: 100%;
+            max-width: 420px;
+        }
+
+        .brand {
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .brand h1 {
+            margin: 0;
+            color: var(--alamas-cream);
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: 2px;
+        }
+
+        .brand p {
+            margin: 8px 0 0;
+            color: var(--alamas-burgundy);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 3px;
+        }
+
+        .login-card {
+            padding: 32px;
+            background: var(--alamas-card);
+            border: 1px solid var(--alamas-border);
+            border-top: 3px solid var(--alamas-burgundy);
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, .35);
+        }
+
+        .login-card h2 {
+            margin: 0 0 10px;
+            color: var(--alamas-cream);
+            font-size: 22px;
+            text-align: center;
+        }
+
+        .login-description {
+            margin: 0 0 28px;
+            color: var(--alamas-muted);
+            font-size: 13px;
+            line-height: 1.8;
+            text-align: center;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 9px;
+            color: var(--alamas-cream);
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .form-group input {
+            width: 100%;
+            min-height: 46px;
+            padding: 12px 14px;
+            background: var(--alamas-input);
+            border: 1px solid var(--alamas-input-border);
+            border-radius: 7px;
+            outline: none;
+            color: var(--alamas-cream);
+            font-size: 15px;
+            transition: border-color .2s, box-shadow .2s;
+        }
+
+        .form-group input::placeholder {
+            color: var(--alamas-muted);
+            opacity: 1;
+        }
+
+        .form-group input:focus {
+            border-color: var(--alamas-burgundy);
+            box-shadow: 0 0 0 2px rgba(165, 0, 70, .2);
+        }
+
+        .submit-button {
+            width: 100%;
+            min-height: 46px;
+            padding: 12px;
+            background: var(--alamas-burgundy);
+            border: 1px solid var(--alamas-burgundy);
+            border-radius: 7px;
+            color: var(--alamas-white);
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background .2s, border-color .2s;
+        }
+
+        .submit-button:hover {
+            background: var(--alamas-burgundy-hover);
+            border-color: var(--alamas-burgundy-hover);
+        }
+
+        .message {
+            margin-bottom: 18px;
+            padding: 12px;
+            border-radius: 7px;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .message.success {
+            background: #16452d;
+            color: #ffffff;
+        }
+
+        .message.error {
+            background: #70202a;
+            color: #ffffff;
+        }
+
+        .message.warning {
+            background: #554019;
+            color: #ffffff;
+        }
+
+        .verification-info {
+            margin-bottom: 20px;
+            padding: 12px;
+            background: #242124;
+            border: 1px solid var(--alamas-border);
+            border-radius: 7px;
+            color: var(--alamas-muted);
+            font-size: 12px;
+            line-height: 1.8;
+            text-align: center;
+        }
+
+        .login-footer {
+            margin-top: 22px;
+            color: var(--alamas-muted);
+            font-size: 11px;
+            text-align: center;
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 16px;
+            }
+
+            .login-card {
+                padding: 24px 20px;
+            }
+
+            .brand h1 {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="login-container">
+
+        <header class="brand">
+            <h1>ALAMAS SPORT</h1>
+            <p>MANAGEMENT PANEL</p>
+        </header>
+
+        <section class="login-card">
+
+            <h2>Administrator Login</h2>
+
+            <p class="login-description">
+                Sign in to your management account using your phone number.
+            </p>
+
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="message
+                        {% if message.tags == 'success' %}success
+                        {% elif message.tags == 'error' %}error
+                        {% else %}warning{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            {% if request.session.admin_otp_phone %}
+
+                <div class="verification-info">
+                    A verification code has been sent to your phone number.
+                    Please enter the six-digit code below.
+                </div>
+
+                <form method="POST" action="">
+                    {% csrf_token %}
+
+                    <input type="hidden" name="action" value="verify_code">
+
+                    <div class="form-group">
+                        <label for="verification-code">
+                            Verification Code
+                        </label>
+
+                        <input
+                            type="text"
+                            id="verification-code"
+                            name="code"
+                            placeholder="Enter your 6-digit code"
+                            inputmode="numeric"
+                            pattern="[0-9]{6}"
+                            maxlength="6"
+                            autocomplete="one-time-code"
+                            required
+                        >
+                    </div>
+
+                    <button type="submit" class="submit-button">
+                        Verify and Login
+                    </button>
+                </form>
+
+            {% else %}
+
+                <form method="POST" action="">
+                    {% csrf_token %}
+
+                    <input type="hidden" name="action" value="send_code">
+
+                    <div class="form-group">
+                        <label for="phone-number">
+                            Phone Number
+                        </label>
+
+                        <input
+                            type="tel"
+                            id="phone-number"
+                            name="phone_number"
+                            placeholder="Enter your phone number"
+                            autocomplete="tel"
+                            required
+                        >
+                    </div>
+
+                    <button type="submit" class="submit-button">
+                        Send Verification Code
+                    </button>
+                </form>
+
+            {% endif %}
+
+        </section>
+
+        <footer class="login-footer">
+            ALAMAS SPORT &copy; {% now "Y" %} — All Rights Reserved
+        </footer>
+
+    </main>
+
+</body>
+</html>
