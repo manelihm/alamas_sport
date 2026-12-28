@@ -274,7 +274,7 @@ def send_login_code(request):
 
     PhoneVerification.objects.filter(
         phone=phone_number,
-        purpose="register",
+        purpose="login",
         created_at__lt=window_start,
     ).delete()
     code = generate_verification_code()

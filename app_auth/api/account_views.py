@@ -249,6 +249,13 @@ def verify_phone_change(request):
         verification.attempt_count += 1
         verification.save(update_fields=["attempt_count"])
 
+        if verification.attempt_count >= 5:
+            verification.delete()
+            return Response(
+                {"message": "Maximum verification attempts exceeded. Please request a new code."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         return Response(
             {"message": "Incorrect verification code."},
             status=status.HTTP_400_BAD_REQUEST,
