@@ -84,8 +84,8 @@ def send_verification_code(request):
     PhoneVerification.objects.filter(
         phone=phone_number,
         purpose="register",
+        created_at__lt=window_start,
     ).delete()
-
     code = generate_verification_code()
 
     PhoneVerification.objects.create(
@@ -156,6 +156,13 @@ def verify_registration_code(request):
     if not check_code(code, verification.code_hash):
         verification.attempt_count += 1
         verification.save(update_fields=["attempt_count"])
+
+        if verification.attempt_count >= 5:
+            verification.delete()
+            return Response(
+                {"error": "Too many failed attempts. Please request a new code."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         return Response(
             {"error": "Incorrect code."},
@@ -267,9 +274,9 @@ def send_login_code(request):
 
     PhoneVerification.objects.filter(
         phone=phone_number,
-        purpose="login",
+        purpose="register",
+        created_at__lt=window_start,
     ).delete()
-
     code = generate_verification_code()
 
     PhoneVerification.objects.create(
