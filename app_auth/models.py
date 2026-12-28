@@ -184,10 +184,10 @@ class PhoneVerification(models.Model):
     PURPOSE_CHOICES = [
         ("register", "Register"),
         ("login", "Login"),
+        ("admin_login", "Admin Login"),
         ("password_reset", "Password Reset"),
         ("phone_change", "Phone Change"),
     ]
-
     user = models.ForeignKey(
         User,
         on_delete=models.CASCADE,

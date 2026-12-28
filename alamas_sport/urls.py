@@ -60,7 +60,6 @@ urlpatterns = [
     path("_nested_admin/", include("nested_admin.urls")),
     path("admin/login/", admin_otp_login, name="admin_otp_login"),
     path("admin/", admin.site.urls),
-    path("admin/", admin.site.urls),
 
 ]
 
