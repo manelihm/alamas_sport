@@ -150,14 +150,15 @@ def change_my_password(request):
     operation_id="requestPhoneChange",
     operation_summary="Request Phone Number Change",
     operation_description=(
-        "Requests a phone number change. The current password is required. "
-        "A verification code is sent to the new phone number. The code expires "
-        "after two minutes and allows up to five attempts."
+        "Requests a phone number change. Customers do not need "
+        "a password. Staff accounts must provide their current "
+        "password. A verification code is sent to the new phone "
+        "number and expires after two minutes."
     ),
     request_body=RequestPhoneChangeSerializer,
     responses={
         200: "Verification code sent.",
-        400: "Invalid password or phone number.",
+        400: "Invalid phone number or password.",
         401: "Authentication required.",
     },
     security=[{"Bearer": []}],
@@ -165,40 +166,48 @@ def change_my_password(request):
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def request_phone_change(request):
-    serializer = RequestPhoneChangeSerializer(data=request.data)
+    serializer = RequestPhoneChangeSerializer(
+        data=request.data,
+        context={"request": request},
+    )
     serializer.is_valid(raise_exception=True)
 
     user = request.user
 
-    if not user.check_password(
-        serializer.validated_data["current_password"]
-    ):
-        return Response(
-            {"current_password": ["Current password is incorrect."]},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
+    if user.role != "user":
+        if not user.check_password(
+            serializer.validated_data["current_password"]
+        ):
+            return Response(
+                {"current_password": ["Current password is incorrect."]},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
     new_phone = serializer.validated_data["new_phone_number"]
 
     if new_phone == user.phone_number:
         return Response(
-            {"new_phone_number": ["This is already your current phone number."]},
+            {
+                "new_phone_number": [
+                    "This is already your current phone number."
+                ]
+            },
             status=status.HTTP_400_BAD_REQUEST,
         )
 
     code = generate_verification_code()
 
     PhoneVerification.objects.filter(
-    user=user,
-    purpose="phone_change",
+        user=user,
+        purpose="phone_change",
     ).delete()
 
     PhoneVerification.objects.create(
-    user=user,
-    phone=new_phone,
-    code_hash=hash_code(code),
-    purpose="phone_change",
-    expires_at=timezone.now() + timedelta(minutes=2),
+        user=user,
+        phone=new_phone,
+        code_hash=hash_code(code),
+        purpose="phone_change",
+        expires_at=timezone.now() + timedelta(minutes=2),
     )
 
     send_sms(new_phone, code)
@@ -206,8 +215,6 @@ def request_phone_change(request):
     return Response({
         "message": "Phone verification code sent successfully.",
     })
-
-
 @swagger_auto_schema(
     method="post",
     operation_id="verifyPhoneChange",

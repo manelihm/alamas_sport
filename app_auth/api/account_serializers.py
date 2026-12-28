@@ -115,6 +115,7 @@ class ChangePasswordSerializer(serializers.Serializer):
 class RequestPhoneChangeSerializer(serializers.Serializer):
     current_password = serializers.CharField(
         write_only=True,
+        required=False,
     )
     new_phone_number = serializers.CharField(
         max_length=20,
@@ -130,6 +131,16 @@ class RequestPhoneChangeSerializer(serializers.Serializer):
 
         return value
 
+    def validate(self, attrs):
+        request = self.context.get("request")
+
+        if request and request.user.role != "user":
+            if not attrs.get("current_password"):
+                raise serializers.ValidationError({
+                    "current_password": "This field is required."
+                })
+
+        return attrs
 
 class VerifyPhoneChangeSerializer(serializers.Serializer):
     code = serializers.CharField(

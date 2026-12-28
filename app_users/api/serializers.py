@@ -75,6 +75,31 @@ class ProductRequestStatusSerializer(serializers.Serializer):
 
 
 class ProfileOverviewSerializer(serializers.ModelSerializer):
+    first_name = serializers.CharField(
+        source="profile.first_name",
+        read_only=True,
+        default="",
+    )
+    last_name = serializers.CharField(
+        source="profile.last_name",
+        read_only=True,
+        default="",
+    )
+    gender = serializers.CharField(
+        source="profile.gender",
+        read_only=True,
+        default="",
+    )
+    image = serializers.ImageField(
+        source="profile.image",
+        read_only=True,
+        default=None,
+    )
+    created_at = serializers.DateTimeField(
+        source="date_joined",
+        read_only=True,
+    )
+
     addresses_count = serializers.IntegerField(read_only=True)
     favorites_count = serializers.IntegerField(read_only=True)
     feedbacks_count = serializers.IntegerField(read_only=True)
@@ -86,7 +111,6 @@ class ProfileOverviewSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "phone_number",
-            "username",
             "first_name",
             "last_name",
             "gender",
