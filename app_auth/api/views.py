@@ -33,7 +33,6 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.permissions import IsAuthenticated
 from rest_framework_simplejwt.tokens import RefreshToken as RefreshTokenObj
 from rest_framework_simplejwt.exceptions import TokenError
-from app_auth.api.serializers import LogoutSerializer
 from rest_framework.permissions import BasePermission
 
 class IsSuperUser(BasePermission):
@@ -115,6 +114,7 @@ def send_verification_code(request):
     request_body=VerifyCodeSerializer,
 )
 @api_view(["POST"])
+@transaction.atomic
 def verify_registration_code(request):
     serializer = VerifyCodeSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
@@ -122,20 +122,27 @@ def verify_registration_code(request):
     phone_number = serializer.validated_data["phone_number"]
     code = serializer.validated_data["code"]
 
-    if User.objects.filter(phone_number=phone_number).exists():
-        return Response(
-            {"error": "This phone number is already registered."},
-            status=status.HTTP_400_BAD_REQUEST,
+    verification = (
+        PhoneVerification.objects
+        .select_for_update()
+        .filter(
+            phone=phone_number,
+            purpose="register",
         )
-
-    verification = PhoneVerification.objects.filter(
-        phone=phone_number,
-        purpose="register",
-    ).order_by("-created_at").first()
+        .order_by("-created_at")
+        .first()
+    )
 
     if not verification:
         return Response(
             {"error": "No verification code found for this phone number."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if User.objects.filter(phone_number=phone_number).exists():
+        verification.delete()
+        return Response(
+            {"error": "This phone number is already registered."},
             status=status.HTTP_400_BAD_REQUEST,
         )
 
@@ -169,22 +176,21 @@ def verify_registration_code(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    with transaction.atomic():
-        user = User.objects.create_user(
-            phone_number=phone_number,
-            password=None,
-            is_phone_verified=True,
-            role="user",
-        )
+    user = User.objects.create_user(
+        phone_number=phone_number,
+        password=None,
+        is_phone_verified=True,
+        role="user",
+    )
 
-        UserProfile.objects.create(user=user)
+    UserProfile.objects.create(user=user)
 
-        user.last_login_at = timezone.now()
-        user.save(update_fields=["last_login_at"])
+    user.last_login_at = timezone.now()
+    user.save(update_fields=["last_login_at"])
 
-        verification.delete()
+    verification.delete()
 
-        refresh = RefreshToken.for_user(user)
+    refresh = RefreshToken.for_user(user)
 
     return Response(
         {
@@ -196,9 +202,6 @@ def verify_registration_code(request):
         },
         status=status.HTTP_200_OK,
     )
-
-
-
 
 @swagger_auto_schema(
     method='post',
