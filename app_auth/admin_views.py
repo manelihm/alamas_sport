@@ -145,13 +145,17 @@ def admin_otp_login(request):
                 .filter(
                     phone=phone_number,
                     purpose="admin_login",
+                    user__phone_number=phone_number,
                     user__role__in=("admin", "super_admin"),
+                    user__is_active=True,
+                    user__is_staff=True,
+                    user__is_phone_verified=True,
+                    user__status="active",
                 )
                 .select_related("user")
                 .order_by("-created_at")
                 .first()
             )
-
             if not verification:
                 _clear_admin_otp_session(request)
                 messages.error(

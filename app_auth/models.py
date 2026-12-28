@@ -36,9 +36,6 @@ class UserManager(BaseUserManager):
         return user
 
     def create_superuser(self, phone_number, password=None, **extra_fields):
-        if not password:
-            raise ValueError("Superuser password is required.")
-
         extra_fields["role"] = "super_admin"
         extra_fields["is_staff"] = True
         extra_fields["is_superuser"] = True

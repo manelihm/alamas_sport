@@ -312,11 +312,6 @@ class UserDetailSerializer(serializers.ModelSerializer):
 
 
 class UserCreateSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(
-        min_length=8,
-        write_only=True,
-        required=False,
-    )
     first_name = serializers.CharField(
         max_length=50,
         required=False,
@@ -337,7 +332,6 @@ class UserCreateSerializer(serializers.ModelSerializer):
         model = User
         fields = [
             "phone_number",
-            "password",
             "first_name",
             "last_name",
             "gender",
@@ -346,27 +340,21 @@ class UserCreateSerializer(serializers.ModelSerializer):
 
     def validate_phone_number(self, value):
         value = value.strip()
+
         if User.objects.filter(phone_number=value).exists():
             raise serializers.ValidationError(
                 "This phone number is already registered."
             )
+
         return value
 
     def create(self, validated_data):
-        password = validated_data.pop("password", None)
         first_name = validated_data.pop("first_name", "")
         last_name = validated_data.pop("last_name", "")
         gender = validated_data.pop("gender", "")
 
-        role = validated_data.get("role", "user")
-
-        if role in ("admin", "super_admin") and not password:
-            raise serializers.ValidationError({
-                "password": "A password is required for staff accounts."
-            })
-
         user = User.objects.create_user(
-            password=password,
+            password=None,
             is_phone_verified=True,
             **validated_data,
         )
@@ -379,7 +367,6 @@ class UserCreateSerializer(serializers.ModelSerializer):
         )
 
         return user
-
 
 class UserUpdateSerializer(serializers.Serializer):
     first_name = serializers.CharField(

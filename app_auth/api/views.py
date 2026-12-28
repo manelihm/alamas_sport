@@ -326,43 +326,83 @@ def logout(request):
 
     return Response({"message": "Logged out successfully."})
 
-
-@swagger_auto_schema(
-    method='post',
-    operation_summary="Send login code",
-    operation_description="Sends a 6-digit verification code by SMS for passwordless login. The phone number must already belong to a registered account. The code expires in 2 minutes.",
-    request_body=SendLoginCodeSerializer,
-    responses={200: "Code sent successfully", 400: "No account found with this phone number"}
-)
 @api_view(['POST'])
 def send_login_code(request):
     serializer = SendLoginCodeSerializer(data=request.data)
-    if not serializer.is_valid():
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    phone_number = serializer.validated_data['phone_number']
+    if not serializer.is_valid():
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    phone_number = serializer.validated_data["phone_number"]
+
+    user = User.objects.filter(
+        phone_number=phone_number,
+        role="user",
+        is_phone_verified=True,
+        is_active=True,
+        status="active",
+    ).first()
+
+    if not user:
+        return Response(
+            {"error": "Customer account not found or inactive."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    now = timezone.now()
+    window_start = now - timedelta(minutes=15)
+    cooldown_start = now - timedelta(seconds=60)
+
+    recent_codes = PhoneVerification.objects.filter(
+        phone=phone_number,
+        purpose="login",
+        created_at__gte=window_start,
+    )
+
+    if recent_codes.filter(
+        created_at__gte=cooldown_start
+    ).exists():
+        return Response(
+            {"error": "Please wait before requesting another code."},
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+
+    if recent_codes.count() >= 5:
+        return Response(
+            {"error": "Too many code requests. Please try again later."},
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+
     PhoneVerification.objects.filter(
-    phone=phone_number,
-    purpose="login",).delete()
+        phone=phone_number,
+        purpose="login",
+    ).delete()
+
     code = generate_verification_code()
 
     PhoneVerification.objects.create(
+        user=user,
         phone=phone_number,
         code_hash=hash_code(code),
-        purpose='login',
-        expires_at=timezone.now() + timedelta(minutes=2),
+        purpose="login",
+        expires_at=now + timedelta(minutes=2),
     )
 
     send_sms(phone_number, code)
 
-    return Response({"message": "Login code sent successfully."})
+    response_data = {
+        "message": "Login code sent successfully.",
+    }
+
+    if getattr(settings, "OTP_RETURN_CODE", False):
+        response_data["verification_code"] = code
+
+    return Response(response_data, status=status.HTTP_200_OK)
 
 
-@swagger_auto_schema(
-    method='post',
-    operation_summary="Customer Login with Code",
-    request_body=LoginWithCodeSerializer,
-)
 @api_view(['POST'])
 def login_with_code(request):
     serializer = LoginWithCodeSerializer(data=request.data)
@@ -373,66 +413,74 @@ def login_with_code(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    phone_number = serializer.validated_data['phone_number']
-    code = serializer.validated_data['code']
+    phone_number = serializer.validated_data["phone_number"]
+    code = serializer.validated_data["code"]
 
     user = User.objects.filter(
         phone_number=phone_number,
+        role="user",
         is_phone_verified=True,
+        is_active=True,
+        status="active",
     ).first()
 
-    if not user or user.role != "user":
+    if not user:
         return Response(
-            {"error": "Customer account not found."},
+            {"error": "Customer account not found or inactive."},
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    if not user.is_active or user.status != "active":
-        return Response(
-            {"error": "This account is inactive or blocked."},
-            status=status.HTTP_400_BAD_REQUEST,
+    with transaction.atomic():
+        verification = (
+            PhoneVerification.objects
+            .select_for_update()
+            .filter(
+                user=user,
+                phone=phone_number,
+                purpose="login",
+            )
+            .order_by("-created_at")
+            .first()
         )
 
-    verification = PhoneVerification.objects.filter(
-        phone=phone_number,
-        purpose='login',
-    ).order_by('-created_at').first()
+        if not verification:
+            return Response(
+                {"error": "No login code found for this phone number."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
-    if not verification:
-        return Response(
-            {"error": "No login code found for this phone number."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
+        if verification.expires_at <= timezone.now():
+            verification.delete()
+            return Response(
+                {"error": "This code has expired. Please request a new one."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
-    if verification.expires_at <= timezone.now():
+        if verification.attempt_count >= 5:
+            verification.delete()
+            return Response(
+                {"error": "Too many failed attempts. Please request a new code."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not check_code(code, verification.code_hash):
+            verification.attempt_count += 1
+            verification.save(update_fields=["attempt_count"])
+
+            if verification.attempt_count >= 5:
+                verification.delete()
+
+            return Response(
+                {"error": "Incorrect verification code."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         verification.delete()
-        return Response(
-            {"error": "This code has expired. Please request a new one."},
-           status =status.HTTP_400_BAD_REQUEST,
-        )
 
-    if verification.attempt_count >= 5:
-        verification.delete()
-        return Response(
-            {"error": "Too many failed attempts. Please request a new code."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
+        user.last_login_at = timezone.now()
+        user.save(update_fields=["last_login_at"])
 
-    if not check_code(code, verification.code_hash):
-        verification.attempt_count += 1
-        verification.save(update_fields=["attempt_count"])
-
-        return Response(
-            {"error": "Incorrect code."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    verification.delete()
-
-    user.last_login_at = timezone.now()
-    user.save(update_fields=["last_login_at"])
-
-    refresh = RefreshToken.for_user(user)
+        refresh = RefreshToken.for_user(user)
 
     return Response({
         "data": {
