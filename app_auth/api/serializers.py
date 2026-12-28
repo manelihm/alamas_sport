@@ -21,7 +21,8 @@ class VerifyCodeSerializer(serializers.Serializer):
     phone_number = serializers.CharField(max_length=20)
     code = serializers.CharField(min_length=6, max_length=6)
 
-
+    def validate_phone_number(self, value):
+        return value.strip()
 class RegisterSerializer(serializers.Serializer):
     verification_token = serializers.CharField()
 
@@ -69,21 +70,36 @@ class LoginWithCodeSerializer(serializers.Serializer):
     phone_number = serializers.CharField(max_length=20)
     code = serializers.CharField(min_length=6, max_length=6)
 
+    def validate_phone_number(self, value):
+        return value.strip()
 
 class RequestPasswordResetSerializer(serializers.Serializer):
     phone_number = serializers.CharField(max_length=20)
 
     def validate_phone_number(self, value):
         value = value.strip()
-        if not User.objects.filter(
+
+        user = User.objects.filter(
             phone_number=value,
             is_phone_verified=True,
-        ).exists():
+        ).first()
+
+        if not user:
             raise serializers.ValidationError(
                 "No account found with this phone number."
             )
-        return value
 
+        if user.role not in ("admin", "super_admin"):
+            raise serializers.ValidationError(
+                "Customer accounts do not use passwords."
+            )
+
+        if not user.is_active or user.status != "active":
+            raise serializers.ValidationError(
+                "This account is inactive or blocked."
+            )
+
+        return value
 
 class ResetPasswordSerializer(serializers.Serializer):
     phone_number = serializers.CharField(max_length=20)
