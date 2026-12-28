@@ -52,10 +52,13 @@ from app_auth.api.account_serializers import (
 @permission_classes([IsAuthenticated])
 def my_account(request):
     serializer = MyAccountSerializer(
-    request.user,
-    context={"request": request},
-)
+        request.user,
+        context={"request": request},
+    )
 
+    return Response({
+        "data": serializer.data,
+    })
 @swagger_auto_schema(
     method="patch",
     operation_id="updateMyAccount",

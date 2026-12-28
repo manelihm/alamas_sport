@@ -96,7 +96,7 @@ class UserProfileInline(admin.StackedInline):
         "birth_date",
         "image",
     )
-def has_view_permission(self, request, obj=None):
+    def has_view_permission(self, request, obj=None):
         return (
             request.user.is_superuser
             or request.user.role == "admin"

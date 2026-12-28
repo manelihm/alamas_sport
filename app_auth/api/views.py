@@ -172,36 +172,44 @@ def register(request):
 @api_view(['POST'])
 def login(request):
     serializer = LoginSerializer(data=request.data)
+
     if not serializer.is_valid():
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
-    identifier = serializer.validated_data['identifier']
-    password = serializer.validated_data['password']
+    phone_number = serializer.validated_data["identifier"].strip()
+    password = serializer.validated_data["password"]
 
-    user = User.objects.filter(phone_number=identifier).first()
+    user = User.objects.filter(
+        phone_number=phone_number
+    ).first()
 
-    return Response(
+    if user is None or not user.check_password(password):
+        return Response(
             {"error": "Invalid phone number or password."},
             status=status.HTTP_400_BAD_REQUEST,
         )
+
+    if not user.is_active or user.status != "active":
         return Response(
             {"error": "This account is inactive or blocked."},
             status=status.HTTP_400_BAD_REQUEST,
-    )
+        )
 
     user.last_login_at = timezone.now()
-    user.save(update_fields=['last_login_at'])
+    user.save(update_fields=["last_login_at"])
 
     refresh = RefreshToken.for_user(user)
 
     return Response({
-    "data": {
-        "access": str(refresh.access_token),
-        "refresh": str(refresh),
-    },
-    "message": "Logged in successfully"
-})
-
+        "data": {
+            "access": str(refresh.access_token),
+            "refresh": str(refresh),
+        },
+        "message": "Logged in successfully.",
+    })
 
 
 @swagger_auto_schema(
