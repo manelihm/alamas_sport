@@ -42,15 +42,28 @@ class SendLoginCodeSerializer(serializers.Serializer):
 
     def validate_phone_number(self, value):
         value = value.strip()
-        if not User.objects.filter(
+
+        user = User.objects.filter(
             phone_number=value,
             is_phone_verified=True,
-        ).exists():
+        ).first()
+
+        if not user:
             raise serializers.ValidationError(
                 "No account found with this phone number."
             )
-        return value
 
+        if user.role != "user":
+            raise serializers.ValidationError(
+                "OTP login is only available for customer accounts."
+            )
+
+        if not user.is_active or user.status != "active":
+            raise serializers.ValidationError(
+                "This account is inactive or blocked."
+            )
+
+        return value
 
 class LoginWithCodeSerializer(serializers.Serializer):
     phone_number = serializers.CharField(max_length=20)

@@ -196,10 +196,8 @@ def register(request):
 
 @swagger_auto_schema(
     method='post',
-    operation_summary="Login",
-    operation_description="Logs in a user using either their phone number , along with their password. Returns access and refresh JWT tokens on success.",
+    operation_summary="Admin Login",
     request_body=LoginSerializer,
-    responses={200: "Access and refresh tokens returned", 400: "Invalid credentials"}
 )
 @api_view(['POST'])
 def login(request):
@@ -218,7 +216,19 @@ def login(request):
         phone_number=phone_number
     ).first()
 
-    if user is None or not user.check_password(password):
+    if user is None:
+        return Response(
+            {"error": "Invalid phone number or password."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if user.role not in ["admin", "super_admin"]:
+        return Response(
+            {"error": "Please use phone verification to log in."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    if not user.check_password(password):
         return Response(
             {"error": "Invalid phone number or password."},
             status=status.HTTP_400_BAD_REQUEST,
@@ -300,58 +310,86 @@ def send_login_code(request):
 
 @swagger_auto_schema(
     method='post',
-    operation_summary="Login with code",
-    operation_description="Logs in a user using their phone number and the verification code sent to it, without a password. Returns access and refresh JWT tokens on success. Fails after 5 incorrect attempts or if the code has expired.",
+    operation_summary="Customer Login with Code",
     request_body=LoginWithCodeSerializer,
-    responses={200: "Access and refresh tokens returned", 400: "Invalid or expired code"}
 )
 @api_view(['POST'])
 def login_with_code(request):
     serializer = LoginWithCodeSerializer(data=request.data)
+
     if not serializer.is_valid():
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
     phone_number = serializer.validated_data['phone_number']
     code = serializer.validated_data['code']
 
+    user = User.objects.filter(
+        phone_number=phone_number,
+        is_phone_verified=True,
+    ).first()
+
+    if not user or user.role != "user":
+        return Response(
+            {"error": "Customer account not found."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if not user.is_active or user.status != "active":
+        return Response(
+            {"error": "This account is inactive or blocked."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
     verification = PhoneVerification.objects.filter(
-        phone=phone_number, purpose='login'
+        phone=phone_number,
+        purpose='login',
     ).order_by('-created_at').first()
 
     if not verification:
-        return Response({"error": "No login code found for this phone number."}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(
+            {"error": "No login code found for this phone number."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
     if verification.expires_at < timezone.now():
-        return Response({"error": "This code has expired. Please request a new one."}, status=status.HTTP_400_BAD_REQUEST)
+        verification.delete()
+        return Response(
+            {"error": "This code has expired. Please request a new one."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
     if verification.attempt_count >= 5:
-        return Response({"error": "Too many failed attempts. Please request a new code."}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(
+            {"error": "Too many failed attempts. Please request a new code."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
     if not check_code(code, verification.code_hash):
         verification.attempt_count += 1
-        verification.save()
-        return Response({"error": "Incorrect code."}, status=status.HTTP_400_BAD_REQUEST)
+        verification.save(update_fields=["attempt_count"])
+
+        return Response(
+            {"error": "Incorrect code."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
     verification.delete()
 
-    user = User.objects.filter(phone_number=phone_number, is_phone_verified=True).first()
-    if user is None or not user.is_active or user.status != "active":
-        return Response({"error": "This account is not available."}, status=status.HTTP_400_BAD_REQUEST)
-
     user.last_login_at = timezone.now()
-    user.save(update_fields=['last_login_at'])
+    user.save(update_fields=["last_login_at"])
 
     refresh = RefreshToken.for_user(user)
 
     return Response({
-    "data": {
-        "access": str(refresh.access_token),
-        "refresh": str(refresh),
-    },
-    "message": "Logged in with code successfully"
-})
-
-
+        "data": {
+            "access": str(refresh.access_token),
+            "refresh": str(refresh),
+        },
+        "message": "Logged in with code successfully.",
+    })
 @swagger_auto_schema(
     method='post',
     operation_summary="Request password reset",
