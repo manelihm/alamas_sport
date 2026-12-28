@@ -139,11 +139,6 @@ def register(request):
 
     try:
         data = signing.loads(token, max_age=600)
-    except signing.BadSignature:
-        return Response(
-            {"error": "Invalid or tampered verification token."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
     except signing.SignatureExpired:
         return Response(
             {
@@ -154,6 +149,13 @@ def register(request):
             },
             status=status.HTTP_400_BAD_REQUEST,
         )
+    except signing.BadSignature:
+        return Response(
+            {"error": "Invalid or tampered verification token."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    
+       
 
     if data.get("purpose") != "register":
         return Response(
