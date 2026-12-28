@@ -22,6 +22,7 @@ from drf_yasg import openapi
 from rest_framework import permissions
 from django.conf import settings
 from django.conf.urls.static import static
+from app_auth.admin_views import admin_otp_login
 
 
 schema_view = get_schema_view(
@@ -57,6 +58,8 @@ urlpatterns = [
 
     path("grappelli/", include("grappelli.urls")),
     path("_nested_admin/", include("nested_admin.urls")),
+    path("admin/login/", admin_otp_login, name="admin_otp_login"),
+    path("admin/", admin.site.urls),
     path("admin/", admin.site.urls),
 
 ]
