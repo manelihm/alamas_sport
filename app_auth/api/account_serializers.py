@@ -142,10 +142,6 @@ class VerifyPhoneChangeSerializer(serializers.Serializer):
     )
 
 
-class DeactivateAccountSerializer(serializers.Serializer):
-    current_password = serializers.CharField(
-        write_only=True,
-    )
 class RequestAccountDeactivationSerializer(serializers.Serializer):
     pass
 

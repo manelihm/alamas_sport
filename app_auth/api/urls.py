@@ -41,5 +41,12 @@ urlpatterns = [
     path("me/change-password/", account_views.change_my_password),
     path("me/request-phone-change/", account_views.request_phone_change),
     path("me/verify-phone-change/", account_views.verify_phone_change),
-    path("me/deactivate/", account_views.deactivate_my_account),
+    path(
+        "me/request-deactivation/",
+        account_views.request_account_deactivation,
+    ),
+    path(
+        "me/verify-deactivation/",
+        account_views.verify_account_deactivation,
+    ),
 ]

@@ -31,7 +31,6 @@ from app_auth.api.account_serializers import (
     ChangePasswordSerializer,
     RequestPhoneChangeSerializer,
     VerifyPhoneChangeSerializer,
-    DeactivateAccountSerializer,
     RequestAccountDeactivationSerializer,
     VerifyAccountDeactivationSerializer,
 )
@@ -302,54 +301,6 @@ def verify_phone_change(request):
     })
 
 
-@swagger_auto_schema(
-    method="post",
-    operation_id="deactivateMyAccount",
-    operation_summary="Deactivate My Account",
-    operation_description=(
-        "Deactivates the authenticated user's account after password "
-        "verification and explicit confirmation. The user record is retained "
-        "to preserve order and payment history. This operation does not "
-        "permanently delete personal data."
-    ),
-    request_body=DeactivateAccountSerializer,
-    responses={
-        200: "Account deactivated successfully.",
-        400: "Invalid password or missing confirmation.",
-        401: "Authentication required.",
-    },
-    security=[{"Bearer": []}],
-)
-@api_view(["POST"])
-@permission_classes([IsAuthenticated])
-def deactivate_my_account(request):
-    serializer = DeactivateAccountSerializer(data=request.data)
-    serializer.is_valid(raise_exception=True)
-
-    user = request.user
-
-    if not user.check_password(
-        serializer.validated_data["current_password"]
-    ):
-        return Response(
-            {"current_password": ["Current password is incorrect."]},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    with transaction.atomic():
-        user.status = "inactive"
-        user.is_active = False
-
-        user.save(
-            update_fields=["status", "is_active"]
-        )
-
-        revoke_user_refresh_tokens(user)
-        return Response({
-            "message": "Account deactivated successfully.",
-    })
-
-
 
 
 @swagger_auto_schema(
@@ -385,13 +336,39 @@ def request_account_deactivation(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
+    now = timezone.now()
+
+    recent_verifications = PhoneVerification.objects.filter(
+        user=user,
+        purpose="account_deactivation",
+        created_at__gte=now - timedelta(minutes=15),
+    )
+
+    if recent_verifications.filter(
+        created_at__gte=now - timedelta(seconds=60)
+    ).exists():
+        return Response(
+            {"message": "Please wait before requesting another code."},
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+
+    if recent_verifications.count() >= 5:
+        return Response(
+            {
+                "message": (
+                    "Maximum verification requests exceeded. "
+                    "Try again later."
+                )
+            },
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+
     code = generate_verification_code()
 
     PhoneVerification.objects.filter(
         user=user,
         purpose="account_deactivation",
     ).delete()
-
     PhoneVerification.objects.create(
         user=user,
         phone=user.phone_number,
@@ -476,15 +453,15 @@ def verify_account_deactivation(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    verification.attempt_count += 1
-    verification.save(update_fields=["attempt_count"])
-
     if not check_code(
         serializer.validated_data["code"],
         verification.code_hash,
     ):
+        verification.attempt_count += 1
+        verification.save(update_fields=["attempt_count"])
+
         return Response(
-            {"code": ["Invalid verification code."]},
+            {"message": "Invalid verification code."},
             status=status.HTTP_400_BAD_REQUEST,
         )
 
