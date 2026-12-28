@@ -389,7 +389,7 @@ def login_with_code(request):
         verification.delete()
         return Response(
             {"error": "This code has expired. Please request a new one."},
-            =status.HTTP_400_BAD_REQUEST,
+           status =status.HTTP_400_BAD_REQUEST,
         )
 
     if verification.attempt_count >= 5:
