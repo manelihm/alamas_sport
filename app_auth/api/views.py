@@ -385,14 +385,15 @@ def login_with_code(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    if verification.expires_at < timezone.now():
+    if verification.expires_at <= timezone.now():
         verification.delete()
         return Response(
             {"error": "This code has expired. Please request a new one."},
-            status=status.HTTP_400_BAD_REQUEST,
+            =status.HTTP_400_BAD_REQUEST,
         )
 
     if verification.attempt_count >= 5:
+        verification.delete()
         return Response(
             {"error": "Too many failed attempts. Please request a new code."},
             status=status.HTTP_400_BAD_REQUEST,
