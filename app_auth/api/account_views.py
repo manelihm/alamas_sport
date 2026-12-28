@@ -21,14 +21,12 @@ from app_auth.utils import (
     generate_verification_code,
     hash_code,
     send_sms,
-    revoke_user_refresh_tokens,
 )
 from app_auth.utils import verify_code as check_code
 
 from app_auth.api.account_serializers import (
     MyAccountSerializer,
     MyAccountUpdateSerializer,
-    ChangePasswordSerializer,
     RequestPhoneChangeSerializer,
     VerifyPhoneChangeSerializer,
     RequestAccountDeactivationSerializer,
@@ -98,52 +96,6 @@ def update_my_account(request):
         "message": "Account information updated successfully.",
     })
 
-
-@swagger_auto_schema(
-    method="post",
-    operation_id="changeMyPassword",
-    operation_summary="Change My Password",
-    operation_description=(
-        "Changes the authenticated user's password after validating "
-        "the current password and applying Django password validators."
-    ),
-    request_body=ChangePasswordSerializer,
-    responses={
-        200: "Password changed successfully.",
-        400: "Invalid current or new password.",
-        401: "Authentication required.",
-    },
-    security=[{"Bearer": []}],
-)
-@api_view(["POST"])
-@permission_classes([IsAuthenticated])
-def change_my_password(request):
-    serializer = ChangePasswordSerializer(
-        data=request.data,
-        context={"request": request},
-    )
-    serializer.is_valid(raise_exception=True)
-
-    user = request.user
-
-    if not user.check_password(
-        serializer.validated_data["current_password"]
-    ):
-        return Response(
-            {"current_password": ["Current password is incorrect."]},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    with transaction.atomic():
-        user.set_password(
-            serializer.validated_data["new_password"]
-    )
-        user.save(update_fields=["password"])
-
-        revoke_user_refresh_tokens(user)
-        return Response({
-            "message": "Password changed successfully.",
-    })
 
 
 @swagger_auto_schema(

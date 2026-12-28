@@ -182,7 +182,6 @@ class PhoneVerification(models.Model):
         ("register", "Register"),
         ("login", "Login"),
         ("admin_login", "Admin Login"),
-        ("password_reset", "Password Reset"),
         ("phone_change", "Phone Change"),
         ("account_deactivation", "Account Deactivation"),
     ]

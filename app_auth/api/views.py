@@ -8,17 +8,25 @@ from datetime import timedelta
 from drf_yasg.utils import swagger_auto_schema
 from django.db import models
 from app_auth.models import User, UserProfile, PhoneVerification
-from app_auth.api.serializers import SendVerificationCodeSerializer
 from app_auth.utils import (
     generate_verification_code,
     send_sms,
     hash_code,
-    revoke_user_refresh_tokens,
 )
 from django.conf import settings
-from django.core import signing
 from app_auth.api.account_serializers import UserCreateSerializer
-from app_auth.api.serializers import VerifyCodeSerializer , RegisterSerializer , LoginSerializer ,SendLoginCodeSerializer, LoginWithCodeSerializer ,RequestPasswordResetSerializer, ResetPasswordSerializer ,UserListSerializer, UserDetailSerializer,UserUpdateSerializer, UserStatusSerializer, UserRoleSerializer
+from app_auth.api.serializers import (
+    VerifyCodeSerializer,
+    RegisterSerializer,
+    SendLoginCodeSerializer,
+    LoginWithCodeSerializer,
+    UserListSerializer,
+    UserDetailSerializer,
+    UserUpdateSerializer,
+    UserStatusSerializer,
+    UserRoleSerializer,
+    LogoutSerializer,
+)
 from django.shortcuts import get_object_or_404
 from app_auth.utils import verify_code as check_code
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -27,8 +35,6 @@ from rest_framework_simplejwt.tokens import RefreshToken as RefreshTokenObj
 from rest_framework_simplejwt.exceptions import TokenError
 from app_auth.api.serializers import LogoutSerializer
 from rest_framework.permissions import BasePermission
-from django.contrib.auth.password_validation import validate_password
-from django.core.exceptions import ValidationError as DjangoValidationError
 
 class IsSuperUser(BasePermission):
     def has_permission(self, request, view):
@@ -52,7 +58,29 @@ def send_verification_code(request):
     serializer.is_valid(raise_exception=True)
 
     phone_number = serializer.validated_data["phone_number"]
+    now = timezone.now()
+    window_start = now - timedelta(minutes=15)
+    cooldown_start = now - timedelta(seconds=60)
 
+    recent_codes = PhoneVerification.objects.filter(
+        phone=phone_number,
+        purpose="register",
+        created_at__gte=window_start,
+    )
+
+    if recent_codes.filter(
+        created_at__gte=cooldown_start
+    ).exists():
+        return Response(
+            {"error": "Please wait before requesting another code."},
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+
+    if recent_codes.count() >= 5:
+        return Response(
+            {"error": "Too many code requests. Please try again later."},
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+    )
     PhoneVerification.objects.filter(
         phone=phone_number,
         purpose="register",
@@ -162,147 +190,7 @@ def verify_registration_code(request):
         status=status.HTTP_200_OK,
     )
 
-@swagger_auto_schema(
-    method='post',
-    operation_summary="Register",
-    operation_description=(
-        "Completes registration using the verification token "
-        "received after verifying the phone number. "
-        "No username or password is required."
-    ),
-    request_body=RegisterSerializer,
-    responses={
-        201: "Account created successfully",
-        400: "Invalid data or expired token",
-    }
-)
-@api_view(['POST'])
-def register(request):
-    serializer = RegisterSerializer(data=request.data)
 
-    if not serializer.is_valid():
-        return Response(
-            serializer.errors,
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    token = serializer.validated_data["verification_token"]
-
-    try:
-        data = signing.loads(token, max_age=600)
-    except signing.SignatureExpired:
-        return Response(
-            {
-                "error": (
-                    "Verification token has expired. "
-                    "Please verify your phone number again."
-                )
-            },
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-    except signing.BadSignature:
-        return Response(
-            {"error": "Invalid or tampered verification token."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-    
-       
-
-    if data.get("purpose") != "register":
-        return Response(
-            {"error": "Invalid token purpose."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    phone_number = data.get("phone_number")
-
-    if not phone_number:
-        return Response(
-            {"error": "Invalid verification token."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    if User.objects.filter(
-        phone_number=phone_number,
-        is_phone_verified=True,
-    ).exists():
-        return Response(
-            {"error": "This phone number is already registered."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    with transaction.atomic():
-        user = User.objects.create_user(
-            phone_number=phone_number,
-            password=None,
-            is_phone_verified=True,
-        )
-
-        UserProfile.objects.create(user=user)
-
-    return Response(
-        {"message": "Account created successfully."},
-        status=status.HTTP_201_CREATED,
-    )
-
-@swagger_auto_schema(
-    method='post',
-    operation_summary="Admin Login",
-    request_body=LoginSerializer,
-)
-@api_view(['POST'])
-def login(request):
-    serializer = LoginSerializer(data=request.data)
-
-    if not serializer.is_valid():
-        return Response(
-            serializer.errors,
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    phone_number = serializer.validated_data["identifier"].strip()
-    password = serializer.validated_data["password"]
-
-    user = User.objects.filter(
-        phone_number=phone_number
-    ).first()
-
-    if user is None:
-        return Response(
-            {"error": "Invalid phone number or password."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    if user.role not in ["admin", "super_admin"]:
-        return Response(
-            {"error": "Please use phone verification to log in."},
-            status=status.HTTP_403_FORBIDDEN,
-        )
-
-    if not user.check_password(password):
-        return Response(
-            {"error": "Invalid phone number or password."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    if not user.is_active or user.status != "active":
-        return Response(
-            {"error": "This account is inactive or blocked."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    user.last_login_at = timezone.now()
-    user.save(update_fields=["last_login_at"])
-
-    refresh = RefreshToken.for_user(user)
-
-    return Response({
-        "data": {
-            "access": str(refresh.access_token),
-            "refresh": str(refresh),
-        },
-        "message": "Logged in successfully.",
-    })
 
 
 @swagger_auto_schema(
@@ -490,125 +378,7 @@ def login_with_code(request):
         },
         "message": "Logged in with code successfully.",
     })
-@swagger_auto_schema(
-    method='post',
-    operation_summary="Request password reset",
-    operation_description="Sends a 6-digit verification code by SMS to reset the account password. The phone number must belong to a registered account. The code expires in 2 minutes.",
-    request_body=RequestPasswordResetSerializer,
-    responses={200: "Code sent successfully", 400: "No account found with this phone number"}
-)
-@api_view(['POST'])
-def request_password_reset(request):
-    serializer = RequestPasswordResetSerializer(data=request.data)
-    if not serializer.is_valid():
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    phone_number = serializer.validated_data['phone_number']
-    PhoneVerification.objects.filter(
-    phone=phone_number,
-    purpose="password_reset",).delete()
-    code = generate_verification_code()
-
-    PhoneVerification.objects.create(
-        phone=phone_number,
-        code_hash=hash_code(code),
-        purpose='password_reset',
-        expires_at=timezone.now() + timedelta(minutes=2),
-    )
-
-    send_sms(phone_number, code)
-
-    return Response({"message": "Password reset code sent successfully."})
-
-
-@swagger_auto_schema(
-    method='post',
-    operation_summary="Reset Admin Password",
-    request_body=ResetPasswordSerializer,
-)
-@api_view(['POST'])
-def reset_password(request):
-    serializer = ResetPasswordSerializer(data=request.data)
-
-    if not serializer.is_valid():
-        return Response(
-            serializer.errors,
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    phone_number = serializer.validated_data['phone_number'].strip()
-    code = serializer.validated_data['code']
-    new_password = serializer.validated_data['new_password']
-
-    user = User.objects.filter(
-        phone_number=phone_number,
-        is_phone_verified=True,
-    ).first()
-
-    if not user or user.role not in ("admin", "super_admin"):
-        return Response(
-            {"error": "Password reset is only available for admin accounts."},
-            status=status.HTTP_403_FORBIDDEN,
-        )
-
-    if not user.is_active or user.status != "active":
-        return Response(
-            {"error": "This account is inactive or blocked."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    verification = PhoneVerification.objects.filter(
-        phone=phone_number,
-        purpose="password_reset",
-    ).order_by("-created_at").first()
-
-    if not verification:
-        return Response(
-            {"error": "No password reset code found for this phone number."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    if verification.expires_at <= timezone.now():
-        verification.delete()
-        return Response(
-            {"error": "This code has expired. Please request a new one."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    if verification.attempt_count >= 5:
-        verification.delete()
-        return Response(
-            {"error": "Too many failed attempts. Please request a new code."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    if not check_code(code, verification.code_hash):
-        verification.attempt_count += 1
-        verification.save(update_fields=["attempt_count"])
-
-        return Response(
-            {"error": "Incorrect code."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    try:
-        validate_password(new_password, user=user)
-    except DjangoValidationError as e:
-        return Response(
-            {"new_password": list(e.messages)},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    with transaction.atomic():
-        user.set_password(new_password)
-        user.save(update_fields=["password"])
-
-        revoke_user_refresh_tokens(user)
-        verification.delete()
-
-    return Response({
-        "message": "Password reset successfully."
-    })
 
 
 @swagger_auto_schema(
