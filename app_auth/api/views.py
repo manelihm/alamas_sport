@@ -15,6 +15,7 @@ from app_auth.utils import (
     hash_code,
     revoke_user_refresh_tokens,
 )
+from django.conf import settings
 from django.core import signing
 from app_auth.api.serializers import VerifyCodeSerializer , RegisterSerializer , LoginSerializer ,SendLoginCodeSerializer, LoginWithCodeSerializer ,RequestPasswordResetSerializer, ResetPasswordSerializer ,UserListSerializer, UserDetailSerializer, UserCreateSerializer,UserUpdateSerializer, UserStatusSerializer, UserRoleSerializer
 from django.shortcuts import get_object_or_404
@@ -36,59 +37,63 @@ class IsSuperUser(BasePermission):
 
 
 @swagger_auto_schema(
-    method='post',
-    operation_summary="Send verification code",
-    operation_description="Sends a 6-digit verification code by SMS to the given phone number, for the registration flow. The code expires in 2 minutes.",
-    request_body=SendVerificationCodeSerializer,
-    responses={200: "Code sent successfully", 400: "Invalid phone number or already registered"}
+    method="post",
+    operation_summary="Register Customer",
+    operation_description=(
+        "Receives a phone number, generates a verification code, "
+        "and sends it to the customer."
+    ),
+    request_body=RegisterSerializer,
 )
-@api_view(['POST'])
+@api_view(["POST"])
 def send_verification_code(request):
-    serializer = SendVerificationCodeSerializer(data=request.data)
-    if not serializer.is_valid():
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    serializer = RegisterSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
 
-    phone_number = serializer.validated_data['phone_number']
+    phone_number = serializer.validated_data["phone_number"]
+
     PhoneVerification.objects.filter(
-    phone=phone_number,
-    purpose="register",).delete()
+        phone=phone_number,
+        purpose="register",
+    ).delete()
+
     code = generate_verification_code()
 
     PhoneVerification.objects.create(
         phone=phone_number,
         code_hash=hash_code(code),
-        purpose='register',
+        purpose="register",
         expires_at=timezone.now() + timedelta(minutes=2),
     )
 
     send_sms(phone_number, code)
 
-    return Response({"message": "Verification code sent successfully."})
+    response_data = {
+        "message": "Verification code sent successfully.",
+    }
 
+    if getattr(settings, "OTP_RETURN_CODE", False):
+        response_data["verification_code"] = code
 
-
+    return Response(response_data, status=status.HTTP_200_OK)
 @swagger_auto_schema(
-    method='post',
-    operation_summary="Verify registration code",
+    method="post",
+    operation_summary="Verify Registration Code and Login",
+    operation_description=(
+        "Verifies the customer's phone number, creates the account, "
+        "and returns authentication tokens."
+    ),
     request_body=VerifyCodeSerializer,
 )
-@api_view(['POST'])
+@api_view(["POST"])
 def verify_registration_code(request):
     serializer = VerifyCodeSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
 
-    if not serializer.is_valid():
-        return Response(
-            serializer.errors,
-            status=status.HTTP_400_BAD_REQUEST,
-        )
+    phone_number = serializer.validated_data["phone_number"]
+    code = serializer.validated_data["code"]
 
-    phone_number = serializer.validated_data['phone_number']
-    code = serializer.validated_data['code']
-
-    if User.objects.filter(
-        phone_number=phone_number,
-        is_phone_verified=True,
-    ).exists():
+    if User.objects.filter(phone_number=phone_number).exists():
         return Response(
             {"error": "This phone number is already registered."},
             status=status.HTTP_400_BAD_REQUEST,
@@ -128,19 +133,33 @@ def verify_registration_code(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    verification.delete()
+    with transaction.atomic():
+        user = User.objects.create_user(
+            phone_number=phone_number,
+            password=None,
+            is_phone_verified=True,
+            role="user",
+        )
 
-    token = signing.dumps({
-        "phone_number": phone_number,
-        "purpose": "register",
-    })
+        UserProfile.objects.create(user=user)
 
-    return Response({
-        "data": {
-            "verification_token": token,
+        user.last_login_at = timezone.now()
+        user.save(update_fields=["last_login_at"])
+
+        verification.delete()
+
+        refresh = RefreshToken.for_user(user)
+
+    return Response(
+        {
+            "message": "Registration and login successful.",
+            "data": {
+                "access": str(refresh.access_token),
+                "refresh": str(refresh),
+            },
         },
-        "message": "Registration code verified successfully.",
-    })
+        status=status.HTTP_200_OK,
+    )
 
 @swagger_auto_schema(
     method='post',

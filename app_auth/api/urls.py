@@ -20,7 +20,6 @@ from app_auth.api import views,account_views
 from rest_framework_simplejwt.views import TokenRefreshView
 
 urlpatterns = [
-    path('send-code/', views.send_verification_code),
     path('verify-code/', views.verify_registration_code),
     path('register/', views.register),
     path('login/', views.login),

@@ -27,7 +27,7 @@ SECRET_KEY = os.environ.get(
 )
 
 DEBUG = os.environ.get("DJANGO_DEBUG", "True").lower() == "true"
-
+OTP_RETURN_CODE = True
 ALLOWED_HOSTS = [
     host.strip()
     for host in os.environ.get(

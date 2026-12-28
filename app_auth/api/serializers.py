@@ -24,8 +24,17 @@ class VerifyCodeSerializer(serializers.Serializer):
     def validate_phone_number(self, value):
         return value.strip()
 class RegisterSerializer(serializers.Serializer):
-    verification_token = serializers.CharField()
+    phone_number = serializers.CharField(max_length=20)
 
+    def validate_phone_number(self, value):
+        value = value.strip()
+
+        if User.objects.filter(phone_number=value).exists():
+            raise serializers.ValidationError(
+                "This phone number is already registered."
+            )
+
+        return value
 
 class LoginSerializer(serializers.Serializer):
     identifier = serializers.CharField(
