@@ -17,7 +17,8 @@ from app_auth.utils import (
 )
 from django.conf import settings
 from django.core import signing
-from app_auth.api.serializers import VerifyCodeSerializer , RegisterSerializer , LoginSerializer ,SendLoginCodeSerializer, LoginWithCodeSerializer ,RequestPasswordResetSerializer, ResetPasswordSerializer ,UserListSerializer, UserDetailSerializer, UserCreateSerializer,UserUpdateSerializer, UserStatusSerializer, UserRoleSerializer
+from app_auth.api.account_serializers import UserCreateSerializer
+from app_auth.api.serializers import VerifyCodeSerializer , RegisterSerializer , LoginSerializer ,SendLoginCodeSerializer, LoginWithCodeSerializer ,RequestPasswordResetSerializer, ResetPasswordSerializer ,UserListSerializer, UserDetailSerializer,UserUpdateSerializer, UserStatusSerializer, UserRoleSerializer
 from django.shortcuts import get_object_or_404
 from app_auth.utils import verify_code as check_code
 from rest_framework_simplejwt.tokens import RefreshToken

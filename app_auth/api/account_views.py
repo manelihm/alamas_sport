@@ -32,6 +32,8 @@ from app_auth.api.account_serializers import (
     RequestPhoneChangeSerializer,
     VerifyPhoneChangeSerializer,
     DeactivateAccountSerializer,
+    RequestAccountDeactivationSerializer,
+    VerifyAccountDeactivationSerializer,
 )
 
 
@@ -150,11 +152,12 @@ def change_my_password(request):
     operation_id="requestPhoneChange",
     operation_summary="Request Phone Number Change",
     operation_description=(
-        "Requests a phone number change. Customers do not need "
-        "a password. Staff accounts must provide their current "
-        "password. A verification code is sent to the new phone "
-        "number and expires after two minutes."
+        
+        "Requests a phone number change. No password is required. "
+        "A verification code is sent to the new phone number and "
+        "expires after two minutes."
     ),
+    
     request_body=RequestPhoneChangeSerializer,
     responses={
         200: "Verification code sent.",
@@ -174,14 +177,7 @@ def request_phone_change(request):
 
     user = request.user
 
-    if user.role != "user":
-        if not user.check_password(
-            serializer.validated_data["current_password"]
-        ):
-            return Response(
-                {"current_password": ["Current password is incorrect."]},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+    
 
     new_phone = serializer.validated_data["new_phone_number"]
 
@@ -351,4 +347,154 @@ def deactivate_my_account(request):
         revoke_user_refresh_tokens(user)
         return Response({
             "message": "Account deactivated successfully.",
+    })
+
+
+
+
+@swagger_auto_schema(
+    method="post",
+    operation_id="requestAccountDeactivation",
+    operation_summary="Request Account Deactivation",
+    operation_description=(
+        "Sends a verification code to the authenticated customer's "
+        "registered phone number. The code expires after two minutes."
+    ),
+    request_body=RequestAccountDeactivationSerializer,
+    responses={
+        200: "Verification code sent.",
+        400: "Only customer accounts can use this operation.",
+        401: "Authentication required.",
+    },
+    security=[{"Bearer": []}],
+)
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def request_account_deactivation(request):
+    user = request.user
+
+    if user.role != "user":
+        return Response(
+            {"message": "Only customer accounts can use this operation."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if not user.is_active or user.status != "active":
+        return Response(
+            {"message": "This account is already inactive."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    code = generate_verification_code()
+
+    PhoneVerification.objects.filter(
+        user=user,
+        purpose="account_deactivation",
+    ).delete()
+
+    PhoneVerification.objects.create(
+        user=user,
+        phone=user.phone_number,
+        code_hash=hash_code(code),
+        purpose="account_deactivation",
+        expires_at=timezone.now() + timedelta(minutes=2),
+    )
+
+    send_sms(user.phone_number, code)
+
+    return Response({
+        "message": "Account deactivation verification code sent successfully."
+    })
+
+
+@swagger_auto_schema(
+    method="post",
+    operation_id="verifyAccountDeactivation",
+    operation_summary="Verify Account Deactivation",
+    operation_description=(
+        "Deactivates the authenticated customer account after "
+        "successful OTP verification and explicit confirmation."
+    ),
+    request_body=VerifyAccountDeactivationSerializer,
+    responses={
+        200: "Account deactivated successfully.",
+        400: "Invalid or expired verification code.",
+        401: "Authentication required.",
+    },
+    security=[{"Bearer": []}],
+)
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+@transaction.atomic
+def verify_account_deactivation(request):
+    user = request.user
+
+    if user.role != "user":
+        return Response(
+            {"message": "Only customer accounts can use this operation."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    serializer = VerifyAccountDeactivationSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+
+    if not serializer.validated_data["confirmation"]:
+        return Response(
+            {"confirmation": ["You must confirm account deactivation."]},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    verification = (
+        PhoneVerification.objects
+        .select_for_update()
+        .filter(
+            user=user,
+            phone=user.phone_number,
+            purpose="account_deactivation",
+        )
+        .order_by("-created_at")
+        .first()
+    )
+
+    if not verification:
+        return Response(
+            {"code": ["No verification code found."]},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if verification.expires_at <= timezone.now():
+        verification.delete()
+        return Response(
+            {"code": ["Verification code has expired."]},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if verification.attempt_count >= 5:
+        verification.delete()
+        return Response(
+            {"code": ["Maximum verification attempts exceeded."]},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    verification.attempt_count += 1
+    verification.save(update_fields=["attempt_count"])
+
+    if not check_code(
+        serializer.validated_data["code"],
+        verification.code_hash,
+    ):
+        return Response(
+            {"code": ["Invalid verification code."]},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    user.status = "inactive"
+    user.is_active = False
+    user.save(update_fields=["status", "is_active"])
+
+    verification.delete()
+    revoke_user_refresh_tokens(user)
+
+    return Response({
+        "message": "Account deactivated successfully."
     })

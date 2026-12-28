@@ -184,6 +184,7 @@ class PhoneVerification(models.Model):
         ("admin_login", "Admin Login"),
         ("password_reset", "Password Reset"),
         ("phone_change", "Phone Change"),
+        ("account_deactivation", "Account Deactivation"),
     ]
     user = models.ForeignKey(
         User,

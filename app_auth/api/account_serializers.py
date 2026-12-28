@@ -132,13 +132,6 @@ class RequestPhoneChangeSerializer(serializers.Serializer):
         return value
 
     def validate(self, attrs):
-        request = self.context.get("request")
-
-        if request and request.user.role != "user":
-            if not attrs.get("current_password"):
-                raise serializers.ValidationError({
-                    "current_password": "This field is required."
-                })
 
         return attrs
 
@@ -153,7 +146,16 @@ class DeactivateAccountSerializer(serializers.Serializer):
     current_password = serializers.CharField(
         write_only=True,
     )
+class RequestAccountDeactivationSerializer(serializers.Serializer):
+    pass
 
+
+class VerifyAccountDeactivationSerializer(serializers.Serializer):
+    code = serializers.CharField(
+        min_length=6,
+        max_length=6,
+    )
+    confirmation = serializers.BooleanField()
 class SendVerificationCodeSerializer(serializers.Serializer):
     phone_number = serializers.CharField(max_length=20)
 
