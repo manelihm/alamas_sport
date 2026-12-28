@@ -516,14 +516,20 @@ def user_change_status(request, pk):
 def user_change_role(request, pk):
     user = get_object_or_404(User, pk=pk)
     serializer = UserRoleSerializer(data=request.data)
-    if serializer.is_valid():
-        role = serializer.validated_data['role']
-        user.role = role
-        user.is_staff = role in ('admin', 'super_admin')
-        user.is_superuser = (role == 'super_admin')
-        user.save()
-        return Response({
+
+    if not serializer.is_valid():
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    role = serializer.validated_data['role']
+    user.role = role
+    user.is_staff = role in ('admin', 'super_admin')
+    user.is_superuser = role == 'super_admin'
+    user.save()
+
+    return Response({
         "data": UserDetailSerializer(user).data,
         "message": "User role updated successfully"
-})
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    })
