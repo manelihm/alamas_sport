@@ -142,12 +142,37 @@ def request_phone_change(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    code = generate_verification_code()
+    now = timezone.now()
+    window_start = now - timedelta(minutes=15)
+    cooldown_start = now - timedelta(seconds=60)
+
+    recent_codes = PhoneVerification.objects.filter(
+        user=user,
+        purpose="phone_change",
+        created_at__gte=window_start,
+    )
+
+    if recent_codes.filter(
+        created_at__gte=cooldown_start
+    ).exists():
+        return Response(
+            {"message": "Please wait before requesting another code."},
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+
+    if recent_codes.count() >= 5:
+        return Response(
+            {"message": "Too many code requests. Please try again later."},
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
 
     PhoneVerification.objects.filter(
         user=user,
         purpose="phone_change",
+        created_at__lt=window_start,
     ).delete()
+
+    code = generate_verification_code()
 
     PhoneVerification.objects.create(
         user=user,
