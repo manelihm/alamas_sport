@@ -16,7 +16,7 @@ Including another URLconf
 """
 from django.urls import path
 from app_auth.api import views, account_views
-from rest_framework_simplejwt.views import TokenRefreshView
+
 
 urlpatterns = [
     path("register/", views.send_verification_code),
@@ -25,7 +25,8 @@ urlpatterns = [
     path("send-login-code/", views.send_login_code),
     path("login-with-code/", views.login_with_code),
 
-    path("refresh-token/", TokenRefreshView.as_view()),
+    path("csrf/", views.get_csrf_token),
+    path("refresh-token/", views.refresh_token),
     path("logout/", views.logout),
 
     path("users/", views.user_list),

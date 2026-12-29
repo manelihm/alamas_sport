@@ -13,6 +13,10 @@ from app_auth.utils import (
     send_sms,
     hash_code,
 )
+from django.middleware.csrf import CsrfViewMiddleware
+from django.views.decorators.csrf import ensure_csrf_cookie
+from rest_framework.exceptions import PermissionDenied
+from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from django.conf import settings
 from app_auth.api.account_serializers import UserCreateSerializer
 from app_auth.api.serializers import (
@@ -35,6 +39,100 @@ from rest_framework_simplejwt.tokens import RefreshToken as RefreshTokenObj
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework.permissions import BasePermission
 
+
+def set_auth_cookies(response, refresh, access_token=None):
+    access_cookie = settings.AUTH_ACCESS_COOKIE
+    refresh_cookie = settings.AUTH_REFRESH_COOKIE
+
+    cookie_options = {
+        "secure": settings.AUTH_COOKIE_SECURE,
+        "httponly": settings.AUTH_COOKIE_HTTPONLY,
+        "samesite": settings.AUTH_COOKIE_SAMESITE,
+        "path": settings.AUTH_COOKIE_PATH,
+    }
+
+    response.set_cookie(
+        key=access_cookie,
+        value=str(access_token or refresh.access_token),
+        max_age=int(
+            settings.SIMPLE_JWT["ACCESS_TOKEN_LIFETIME"].total_seconds()
+        ),
+        **cookie_options,
+    )
+
+    response.set_cookie(
+        key=refresh_cookie,
+        value=str(refresh),
+        max_age=int(
+            settings.SIMPLE_JWT["REFRESH_TOKEN_LIFETIME"].total_seconds()
+        ),
+        **cookie_options,
+    )
+
+    return response
+
+def enforce_cookie_csrf(request):
+    check = CsrfViewMiddleware(lambda request: None)
+
+    django_request = request._request
+    check.process_request(django_request)
+
+    reason = check.process_view(
+        django_request,
+        None,
+        (),
+        {},
+    )
+
+    if reason:
+        raise PermissionDenied(f"CSRF Failed: {reason}")
+
+
+@ensure_csrf_cookie
+@api_view(["GET"])
+def get_csrf_token(request):
+    return Response({"message": "CSRF cookie set successfully."})
+
+@api_view(["POST"])
+def refresh_token(request):
+    enforce_cookie_csrf(request)
+
+    refresh_cookie = settings.AUTH_REFRESH_COOKIE
+    raw_refresh = request.COOKIES.get(refresh_cookie)
+
+    if not raw_refresh:
+        return Response(
+            {"error": "Refresh token not found."},
+            status=status.HTTP_401_UNAUTHORIZED,
+        )
+
+    serializer = TokenRefreshSerializer(
+        data={"refresh": raw_refresh}
+    )
+
+    if not serializer.is_valid():
+        return Response(
+            {"error": "Invalid or expired refresh token."},
+            status=status.HTTP_401_UNAUTHORIZED,
+        )
+
+    new_refresh = serializer.validated_data.get(
+        "refresh",
+        raw_refresh,
+    )
+
+    refresh = RefreshTokenObj(new_refresh)
+
+    response = Response(
+        {"message": "Token refreshed successfully."},
+        status=status.HTTP_200_OK,
+    )
+
+    return set_auth_cookies(
+        response,
+        refresh,
+        access_token=serializer.validated_data["access"],
+    )
 class IsSuperUser(BasePermission):
     def has_permission(self, request, view):
         return bool(request.user and request.user.is_authenticated and request.user.is_superuser)
@@ -192,39 +290,53 @@ def verify_registration_code(request):
 
     refresh = RefreshToken.for_user(user)
 
-    return Response(
-        {
-            "message": "Registration and login successful.",
-            "data": {
-                "access": str(refresh.access_token),
-                "refresh": str(refresh),
-            },
-        },
+    response = Response(
+    {
+        "message": "Registration and login successful.",
+    },
+    status=status.HTTP_200_OK,
+)
+
+    return set_auth_cookies(response, refresh)
+@swagger_auto_schema(
+    method="post",
+    operation_summary="Logout",
+    operation_description="Blacklists the refresh token and clears authentication cookies.",
+    responses={200: "Logged out successfully"},
+)
+@api_view(["POST"])
+def logout(request):
+    enforce_cookie_csrf(request)
+
+    raw_refresh = request.COOKIES.get(
+        settings.AUTH_REFRESH_COOKIE
+    )
+
+    if raw_refresh:
+        try:
+            token = RefreshTokenObj(raw_refresh)
+            token.blacklist()
+        except TokenError:
+            pass
+
+    response = Response(
+        {"message": "Logged out successfully."},
         status=status.HTTP_200_OK,
     )
 
-@swagger_auto_schema(
-    method='post',
-    operation_summary="Logout",
-    operation_description="Logs out the current user by blacklisting their refresh token, so it can no longer be used to get new access tokens. Only accessible by logged-in users.",
-    request_body=LogoutSerializer,
-    responses={200: "Logged out successfully", 400: "Invalid or already blacklisted token"}
-)
-@api_view(['POST'])
-@permission_classes([IsAuthenticated])
-def logout(request):
-    serializer = LogoutSerializer(data=request.data)
-    if not serializer.is_valid():
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    response.delete_cookie(
+        settings.AUTH_ACCESS_COOKIE,
+        path=settings.AUTH_COOKIE_PATH,
+        samesite=settings.AUTH_COOKIE_SAMESITE,
+    )
 
-    try:
-        token = RefreshTokenObj(serializer.validated_data['refresh'])
-        token.blacklist()
-    except TokenError:
-        return Response({"error": "Invalid or already blacklisted token."}, status=status.HTTP_400_BAD_REQUEST)
+    response.delete_cookie(
+        settings.AUTH_REFRESH_COOKIE,
+        path=settings.AUTH_COOKIE_PATH,
+        samesite=settings.AUTH_COOKIE_SAMESITE,
+    )
 
-    return Response({"message": "Logged out successfully."})
-
+    return response
 @api_view(['POST'])
 def send_login_code(request):
     serializer = SendLoginCodeSerializer(data=request.data)
@@ -381,13 +493,14 @@ def login_with_code(request):
 
         refresh = RefreshToken.for_user(user)
 
-    return Response({
-        "data": {
-            "access": str(refresh.access_token),
-            "refresh": str(refresh),
-        },
+    response = Response(
+    {
         "message": "Logged in with code successfully.",
-    })
+    },
+    status=status.HTTP_200_OK,
+)
+
+    return set_auth_cookies(response, refresh)
 
 
 
