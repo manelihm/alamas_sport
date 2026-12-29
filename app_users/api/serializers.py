@@ -182,3 +182,67 @@ class ProductRequestMessageSerializer(serializers.ModelSerializer):
             return "Admin"
 
         return "System"
+
+
+class ProductRequestConversationSerializer(serializers.ModelSerializer):
+    last_message = serializers.SerializerMethodField()
+    last_message_at = serializers.DateTimeField(
+        read_only=True,
+        allow_null=True,
+    )
+    unread_count = serializers.IntegerField(read_only=True)
+    customer_name = serializers.SerializerMethodField()
+    assigned_to_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ProductRequest
+        fields = [
+            "id",
+            "title",
+            "status",
+            "customer_name",
+            "assigned_to_name",
+            "last_message",
+            "last_message_at",
+            "unread_count",
+            "created_at",
+            "updated_at",
+        ]
+
+    def get_last_message(self, obj):
+        messages = getattr(obj, "chat_messages", [])
+        if not messages:
+            return None
+
+        return ProductRequestMessageSerializer(
+            messages[0],
+            context=self.context,
+        ).data
+
+    def get_customer_name(self, obj):
+        if not obj.user:
+            return "—"
+
+        profile = getattr(obj.user, "profile", None)
+        if profile:
+            full_name = (
+                f"{profile.first_name} {profile.last_name}"
+            ).strip()
+            if full_name:
+                return full_name
+
+        return f"Customer #{obj.user_id}"
+
+    def get_assigned_to_name(self, obj):
+        if not obj.assigned_to:
+            return None
+
+        profile = getattr(obj.assigned_to, "profile", None)
+        if profile:
+            full_name = (
+                f"{profile.first_name} {profile.last_name}"
+            ).strip()
+            if full_name:
+                return full_name
+
+        return f"Admin #{obj.assigned_to_id}"

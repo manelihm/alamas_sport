@@ -7,6 +7,7 @@ from .models import (
     ProductFeedback,
     ProductRequest,
     ProductRequestMessage,
+    ProductRequestAttachment,
 )
 
 class SuperAdminOnlyMixin:
@@ -394,6 +395,7 @@ class ProductRequestMessageInline(admin.TabularInline):
 
     fields = (
         "content",
+        "images",
         "sender_role",
         "created_at",
         "is_read",
@@ -408,15 +410,15 @@ class ProductRequestMessageInline(admin.TabularInline):
     ordering = ("created_at", "id")
 
     def has_add_permission(self, request, obj=None):
+        user = request.user
+
         return (
-            request.user.is_superuser
+            user.is_superuser
             or (
-                request.user.is_authenticated
-                and request.user.is_staff
-                and request.user.role == "admin"
+                user.is_staff
+                and getattr(user, "role", None) in ["admin", "super_admin"]
             )
         )
-
     def has_delete_permission(self, request, obj=None):
         return request.user.is_superuser
 @admin.register(ProductRequest)

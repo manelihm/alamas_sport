@@ -2,7 +2,7 @@ from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework.decorators import api_view , permission_classes
 from rest_framework.permissions import IsAuthenticated , IsAdminUser ,BasePermission
-from django.db.models import Count, Q
+from django.db.models import Count, Q, Max, Prefetch
 from app_cart.models import Cart
 from app_order.models import Order
 from django.contrib.auth import get_user_model
@@ -26,6 +26,7 @@ from app_users.api.serializers import (
     ProfileOverviewSerializer,
     ProductRequestMessageSerializer,
     ProductRequestAttachmentSerializer,
+    ProductRequestConversationSerializer,
 )
 from rest_framework.decorators import parser_classes
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
@@ -61,7 +62,7 @@ class IsAdminOrSuperAdmin(BasePermission):
             and user.is_staff
             and (
                 user.is_superuser
-                or user.role == "admin"
+                or user.role in ["admin", "super_admin"]
             )
         )
 
@@ -553,15 +554,52 @@ def product_request_create(request):
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
-@swagger_auto_schema(method='get', operation_summary="List my product requests", 
-    responses={200: ProductRequestSerializer(many=True)})
-@api_view(['GET'])
+@swagger_auto_schema(
+    method="get",
+    operation_summary="List my product request conversations",
+)
+@api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def product_request_my_list(request):
-    requests_qs = ProductRequest.objects.filter(
-    user=request.user).order_by("-created_at", "-id")
-    serializer = ProductRequestSerializer(requests_qs, many=True)
-    return Response({"data": serializer.data, "message": "Your product requests retrieved successfully"})
+    requests_qs = (
+        ProductRequest.objects.filter(user=request.user)
+        .annotate(
+            last_message_at=Max("messages__created_at"),
+            unread_count=Count(
+                "messages",
+                filter=Q(
+                    messages__is_read=False,
+                    messages__sender_role__in=["admin", "super_admin"],
+                ),
+            ),
+        )
+        .prefetch_related(
+            Prefetch(
+                "messages",
+                queryset=ProductRequestMessage.objects.select_related(
+                    "sender",
+                    "sender__profile",
+                ).prefetch_related(
+                    "attachments",
+                ).order_by("-created_at", "-id"),
+                to_attr="chat_messages",
+            )
+        )
+        .order_by("-last_message_at", "-created_at", "-id")
+    )
+
+    serializer = ProductRequestConversationSerializer(
+        requests_qs,
+        many=True,
+        context={"request": request},
+    )
+
+    return Response({
+        "data": serializer.data,
+        "message": "Your conversations retrieved successfully.",
+    })
+
+
 
 @swagger_auto_schema(method='get', operation_summary="Get my request detail", 
     responses={200: ProductRequestSerializer, 404: "Not found"})
@@ -585,23 +623,64 @@ def product_request_my_delete(request, pk):
     return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-@swagger_auto_schema(method='get', operation_summary="List all product requests (admin)", 
-    operation_description="Only accessible by admin users.",
+@swagger_auto_schema(
+    method="get",
+    operation_summary="List all product request conversations",
     manual_parameters=[
-        openapi.Parameter('status', openapi.IN_QUERY, description="PENDING, IN_REVIEW, APPROVED, or REJECTED", type=openapi.TYPE_STRING),
+        openapi.Parameter(
+            "status",
+            openapi.IN_QUERY,
+            description="PENDING, IN_REVIEW, APPROVED, or REJECTED",
+            type=openapi.TYPE_STRING,
+        ),
     ],
-    responses={200: ProductRequestSerializer(many=True)})
-@api_view(['GET'])
+)
+@api_view(["GET"])
 @permission_classes([IsAdminOrSuperAdmin])
 def product_request_admin_list(request):
-    requests_qs = ProductRequest.objects.all().order_by(
-    "-created_at",
-    "-id",)
-    status_filter = request.GET.get('status')
+    requests_qs = ProductRequest.objects.all()
+
+    status_filter = request.GET.get("status")
     if status_filter:
         requests_qs = requests_qs.filter(status=status_filter)
-    serializer = ProductRequestSerializer(requests_qs, many=True)
-    return Response({"data": serializer.data, "message": "Product requests retrieved successfully"})
+
+    requests_qs = (
+        requests_qs.annotate(
+            last_message_at=Max("messages__created_at"),
+            unread_count=Count(
+                "messages",
+                filter=Q(
+                    messages__is_read=False,
+                    messages__sender_role="customer",
+                ),
+            ),
+        )
+        .prefetch_related(
+            Prefetch(
+                "messages",
+                queryset=ProductRequestMessage.objects.select_related(
+                    "sender",
+                    "sender__profile",
+                ).prefetch_related(
+                    "attachments",
+                ).order_by("-created_at", "-id"),
+                to_attr="chat_messages",
+            )
+        )
+        .order_by("-last_message_at", "-created_at", "-id")
+    )
+
+    serializer = ProductRequestConversationSerializer(
+        requests_qs,
+        many=True,
+        context={"request": request},
+    )
+
+    return Response({
+        "data": serializer.data,
+        "message": "Product request conversations retrieved successfully.",
+    })
+
 
 @swagger_auto_schema(method='get', operation_summary="Get request detail (admin)", 
     responses={200: ProductRequestSerializer, 404: "Not found"})
