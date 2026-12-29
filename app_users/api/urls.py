@@ -52,6 +52,9 @@ urlpatterns = [
     path('product-requests/', views.product_request_admin_list),
     path('product-requests/<int:pk>/', views.product_request_admin_detail),
     path('product-requests/<int:pk>/change-status/', views.product_request_change_status),
+    path("product-requests/<int:pk>/messages/",views.product_request_messages,),
+    path("product-requests/conversations/create/",views.product_request_chat_create,),
+    path("product-requests/<int:pk>/assign/",views.product_request_assign,),
     path("profile/", views.profile_overview),
     
 

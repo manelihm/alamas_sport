@@ -1,13 +1,13 @@
 from django.contrib import admin
 from django.utils import timezone
-
+from django import forms
 from .models import (
     Address,
     Favorite,
     ProductFeedback,
     ProductRequest,
+    ProductRequestMessage,
 )
-
 
 class SuperAdminOnlyMixin:
     def has_module_permission(self, request):
@@ -342,26 +342,102 @@ class ProductFeedbackAdmin(AdminModerationMixin, admin.ModelAdmin):
             .select_related("user", "product")
         )
 
+class MultipleImageInput(forms.ClearableFileInput):
+    allow_multiple_selected = True
 
 
+class MultipleImageField(forms.ImageField):
+    widget = MultipleImageInput
 
+    def clean(self, data, initial=None):
+        if not data:
+            return []
+
+        if not isinstance(data, (list, tuple)):
+            data = [data]
+
+        return [
+            super(MultipleImageField, self).clean(image, initial)
+            for image in data
+        ]
+
+
+class ProductRequestMessageInlineForm(forms.ModelForm):
+    images = MultipleImageField(
+        required=False,
+    )
+
+    class Meta:
+        model = ProductRequestMessage
+        fields = ("content", "images")
+
+    def clean(self):
+        cleaned_data = super().clean()
+        content = cleaned_data.get("content", "").strip()
+        images = cleaned_data.get("images", [])
+
+        if not content and not images:
+            raise forms.ValidationError(
+                "Enter a message or attach at least one image."
+            )
+
+        if len(images) > 10:
+            raise forms.ValidationError(
+                "You can attach up to 10 images."
+            )
+
+        return cleaned_data
+class ProductRequestMessageInline(admin.TabularInline):
+    form = ProductRequestMessageInlineForm
+    model = ProductRequestMessage
+    extra = 0
+
+    fields = (
+        "content",
+        "sender_role",
+        "created_at",
+        "is_read",
+    )
+
+    readonly_fields = (
+        "sender_role",
+        "created_at",
+        "is_read",
+    )
+
+    ordering = ("created_at", "id")
+
+    def has_add_permission(self, request, obj=None):
+        return (
+            request.user.is_superuser
+            or (
+                request.user.is_authenticated
+                and request.user.is_staff
+                and request.user.role == "admin"
+            )
+        )
+
+    def has_delete_permission(self, request, obj=None):
+        return request.user.is_superuser
 @admin.register(ProductRequest)
 class ProductRequestAdmin(AdminModerationMixin, admin.ModelAdmin):
-
+    inlines = (ProductRequestMessageInline,)
     @admin.display(description="Customer")
     def get_customer_name(self, obj):
         if not obj.user:
             return "—"
 
-        full_name = (
-            f"{obj.user.first_name} {obj.user.last_name}"
-        ).strip()
+        profile = getattr(obj.user, "profile", None)
 
-        return (
-            full_name
-            or obj.user.username
-            or f"Customer #{obj.user_id}"
-        )
+        if profile:
+            full_name = (
+                f"{profile.first_name} {profile.last_name}"
+            ).strip()
+
+            if full_name:
+                return full_name
+
+        return f"Customer #{obj.user_id}"
 
     list_display = (
         "id",
@@ -379,9 +455,7 @@ class ProductRequestAdmin(AdminModerationMixin, admin.ModelAdmin):
     search_fields = (
         "title",
         "description",
-        "user__username",
-        "user__first_name",
-        "user__last_name",
+        "messages__content",
     )
 
     ordering = (
@@ -425,3 +499,36 @@ class ProductRequestAdmin(AdminModerationMixin, admin.ModelAdmin):
             .get_queryset(request)
             .select_related("user")
         )
+    def save_formset(self, request, form, formset, change):
+        instances = formset.save(commit=False)
+
+        for instance in instances:
+            if isinstance(instance, ProductRequestMessage):
+                if not instance.pk:
+                    instance.sender = request.user
+
+                    if (
+                        request.user.is_superuser
+                        or request.user.role == "super_admin"
+                    ):
+                        instance.sender_role = "super_admin"
+                    else:
+                        instance.sender_role = "admin"
+
+                instance.save()
+
+        for deleted_object in formset.deleted_objects:
+            deleted_object.delete()
+
+        formset.save_m2m()
+
+        for inline_form in formset.forms:
+            if inline_form.cleaned_data and not inline_form.cleaned_data.get("DELETE", False):
+                message = inline_form.instance
+
+                if isinstance(message, ProductRequestMessage) and message.pk:
+                    for image in inline_form.cleaned_data.get("images", []):
+                        ProductRequestAttachment.objects.create(
+                            message=message,
+                            image=image,
+                        )
