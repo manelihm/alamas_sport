@@ -1,4 +1,9 @@
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import (
+    api_view,
+    permission_classes,
+    authentication_classes,
+)
+from rest_framework.permissions import AllowAny
 from drf_yasg import openapi
 from django.db import transaction
 from rest_framework.response import Response
@@ -29,12 +34,10 @@ from app_auth.api.serializers import (
     UserUpdateSerializer,
     UserStatusSerializer,
     UserRoleSerializer,
-    LogoutSerializer,
 )
 from django.shortcuts import get_object_or_404
 from app_auth.utils import verify_code as check_code
 from rest_framework_simplejwt.tokens import RefreshToken
-from rest_framework.permissions import IsAuthenticated
 from rest_framework_simplejwt.tokens import RefreshToken as RefreshTokenObj
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework.permissions import BasePermission
@@ -90,10 +93,15 @@ def enforce_cookie_csrf(request):
 
 @ensure_csrf_cookie
 @api_view(["GET"])
+@authentication_classes([])
+@permission_classes([AllowAny])
 def get_csrf_token(request):
+
     return Response({"message": "CSRF cookie set successfully."})
 
 @api_view(["POST"])
+@authentication_classes([])
+@permission_classes([AllowAny])
 def refresh_token(request):
     enforce_cookie_csrf(request)
 
@@ -150,6 +158,8 @@ class IsSuperUser(BasePermission):
     request_body=RegisterSerializer,
 )
 @api_view(["POST"])
+@authentication_classes([])
+@permission_classes([AllowAny])
 def send_verification_code(request):
     serializer = RegisterSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
@@ -213,6 +223,8 @@ def send_verification_code(request):
 )
 @api_view(["POST"])
 @transaction.atomic
+@authentication_classes([])
+@permission_classes([AllowAny])
 def verify_registration_code(request):
     serializer = VerifyCodeSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
@@ -305,6 +317,8 @@ def verify_registration_code(request):
     responses={200: "Logged out successfully"},
 )
 @api_view(["POST"])
+@authentication_classes([])
+@permission_classes([AllowAny])
 def logout(request):
     enforce_cookie_csrf(request)
 
@@ -338,6 +352,8 @@ def logout(request):
 
     return response
 @api_view(['POST'])
+@authentication_classes([])
+@permission_classes([AllowAny])
 def send_login_code(request):
     serializer = SendLoginCodeSerializer(data=request.data)
 
@@ -415,6 +431,8 @@ def send_login_code(request):
 
 
 @api_view(['POST'])
+@authentication_classes([])
+@permission_classes([AllowAny])
 def login_with_code(request):
     serializer = LoginWithCodeSerializer(data=request.data)
 
