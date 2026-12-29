@@ -6,7 +6,7 @@ from django.utils import timezone
 
 from app_users.models import ProductRequest, ProductRequestMessage
 
-
+from app_users.api.serializers import ProductRequestMessageSerializer
 @database_sync_to_async
 def get_conversation_access(user, conversation_id):
     if not user or not user.is_authenticated:
@@ -39,7 +39,7 @@ def mark_messages_as_read(conversation_id, sender_role):
     else:
         unread_roles = ["customer"]
 
-    ProductRequestMessage.objects.filter(
+    updated_count, _ = ProductRequestMessage.objects.filter(
         conversation_id=conversation_id,
         sender_role__in=unread_roles,
         is_read=False,
@@ -47,6 +47,8 @@ def mark_messages_as_read(conversation_id, sender_role):
         is_read=True,
         read_at=timezone.now(),
     )
+
+    return updated_count
 
 
 @database_sync_to_async
@@ -59,7 +61,16 @@ def create_chat_message(conversation_id, user, sender_role, content):
         is_read=False,
     )
 
+@database_sync_to_async
+def serialize_chat_message(message_id):
+    message = (
+        ProductRequestMessage.objects
+        .select_related("sender")
+        .prefetch_related("attachments")
+        .get(pk=message_id)
+    )
 
+    return ProductRequestMessageSerializer(message).data
 class ProductRequestChatConsumer(AsyncJsonWebsocketConsumer):
 
     async def connect(self):
@@ -85,13 +96,21 @@ class ProductRequestChatConsumer(AsyncJsonWebsocketConsumer):
             self.channel_name,
         )
 
-        await mark_messages_as_read(
+        updated_count = await mark_messages_as_read(
             self.conversation_id,
             self.sender_role,
         )
 
         await self.accept()
 
+        if updated_count:
+            await self.channel_layer.group_send(
+            self.group_name,
+                {
+                    "type": "chat.read",
+                    "reader_role": self.sender_role,
+                },
+            )
     async def disconnect(self, close_code):
         if hasattr(self, "group_name"):
             await self.channel_layer.group_discard(
@@ -120,17 +139,13 @@ class ProductRequestChatConsumer(AsyncJsonWebsocketConsumer):
             message_text,
         )
 
+        message_data = await serialize_chat_message(message.id)
+
         await self.channel_layer.group_send(
             self.group_name,
             {
                 "type": "chat.message",
-                "message": {
-                    "id": message.id,
-                    "content": message.content,
-                    "sender_role": message.sender_role,
-                    "created_at": message.created_at.isoformat(),
-                    "is_read": message.is_read,
-                },
+                "message": message_data,
             },
         )
 
@@ -138,4 +153,9 @@ class ProductRequestChatConsumer(AsyncJsonWebsocketConsumer):
         await self.send_json({
             "type": "new_message",
             "message": event["message"],
+        })
+    async def chat_read(self, event):
+        await self.send_json({
+            "type": "messages_read",
+            "reader_role": event["reader_role"],
         })

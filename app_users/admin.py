@@ -9,7 +9,10 @@ from .models import (
     ProductRequestMessage,
     ProductRequestAttachment,
 )
-
+from asgiref.sync import async_to_sync
+from channels.layers import get_channel_layer
+from app_users.api.serializers import ProductRequestMessageSerializer
+from django.utils.html import format_html, format_html_join
 class SuperAdminOnlyMixin:
     def has_module_permission(self, request):
         return request.user.is_superuser
@@ -41,10 +44,11 @@ class AdminModerationMixin:
 
         return (
             user.is_authenticated
+            and user.is_active
             and user.is_staff
             and (
                 user.is_superuser
-                or user.role == "admin"
+                or user.role in ["admin", "super_admin"]
             )
         )
 
@@ -396,19 +400,41 @@ class ProductRequestMessageInline(admin.TabularInline):
     fields = (
         "content",
         "images",
+        "attachment_preview",
         "sender_role",
         "created_at",
         "is_read",
     )
 
     readonly_fields = (
+        "attachment_preview",
         "sender_role",
         "created_at",
         "is_read",
     )
-
     ordering = ("created_at", "id")
+    @admin.display(description="Attachments")
+    def attachment_preview(self, obj):
+        if not obj or not obj.pk:
+            return "—"
 
+        attachments = obj.attachments.all()
+
+        if not attachments.exists():
+            return "—"
+
+        return format_html_join(
+            " ",
+            '<a href="{}" target="_blank">'
+            '<img src="{}" style="width:90px;height:90px;'
+            'object-fit:contain;border:1px solid #ccc;'
+            'margin:4px;" />'
+            '</a>',
+            (
+                (attachment.image.url, attachment.image.url)
+                for attachment in attachments
+            ),
+        )
     def has_add_permission(self, request, obj=None):
         user = request.user
 
@@ -446,6 +472,7 @@ class ProductRequestAdmin(AdminModerationMixin, admin.ModelAdmin):
         "get_customer_name",
         "title",
         "status",
+        "assigned_to",
         "created_at",
     )
 
@@ -484,6 +511,7 @@ class ProductRequestAdmin(AdminModerationMixin, admin.ModelAdmin):
         "title",
         "description",
         "status",
+        "assigned_to",
         "admin_note",
         "created_at",
         "updated_at",
@@ -503,10 +531,13 @@ class ProductRequestAdmin(AdminModerationMixin, admin.ModelAdmin):
         )
     def save_formset(self, request, form, formset, change):
         instances = formset.save(commit=False)
+        new_message_ids = []
 
         for instance in instances:
             if isinstance(instance, ProductRequestMessage):
-                if not instance.pk:
+                is_new = instance.pk is None
+
+                if is_new:
                     instance.sender = request.user
 
                     if (
@@ -519,13 +550,19 @@ class ProductRequestAdmin(AdminModerationMixin, admin.ModelAdmin):
 
                 instance.save()
 
+                if is_new:
+                    new_message_ids.append(instance.pk)
+
         for deleted_object in formset.deleted_objects:
             deleted_object.delete()
 
         formset.save_m2m()
 
         for inline_form in formset.forms:
-            if inline_form.cleaned_data and not inline_form.cleaned_data.get("DELETE", False):
+            if (
+                inline_form.cleaned_data
+                and not inline_form.cleaned_data.get("DELETE", False)
+            ):
                 message = inline_form.instance
 
                 if isinstance(message, ProductRequestMessage) and message.pk:
@@ -534,3 +571,63 @@ class ProductRequestAdmin(AdminModerationMixin, admin.ModelAdmin):
                             message=message,
                             image=image,
                         )
+
+        channel_layer = get_channel_layer()
+
+        if channel_layer:
+            for message_id in new_message_ids:
+                message = (
+                    ProductRequestMessage.objects
+                    .select_related("sender")
+                    .prefetch_related("attachments")
+                    .get(pk=message_id)
+                )
+
+                payload = ProductRequestMessageSerializer(
+                    message,
+                    context={"request": request},
+                ).data
+
+                async_to_sync(channel_layer.group_send)(
+                    f"product_request_{message.conversation_id}",
+                    {
+                        "type": "chat.message",
+                        "message": payload,
+                    },
+                )
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if db_field.name == "assigned_to":
+            kwargs["queryset"] = (
+                db_field.remote_field.model.objects
+                .filter(
+                    is_staff=True,
+                    is_active=True,
+                    role__in=["admin", "super_admin"],
+                )
+                .select_related("profile")
+                .order_by("id")
+            )
+
+        field = super().formfield_for_foreignkey(
+            db_field,
+            request,
+            **kwargs,
+        )
+
+        if db_field.name == "assigned_to" and field:
+            def label_from_instance(user):
+                profile = getattr(user, "profile", None)
+
+                if profile:
+                    full_name = (
+                        f"{profile.first_name} {profile.last_name}"
+                    ).strip()
+
+                    if full_name:
+                        return full_name
+
+                return f"Staff #{user.pk}"
+
+            field.label_from_instance = label_from_instance
+
+        return field
