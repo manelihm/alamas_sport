@@ -26,7 +26,7 @@ SECRET_KEY = os.environ.get(
     "django-insecure-local-development-only-change-me",
 )
 
-DEBUG = os.environ.get("DJANGO_DEBUG", "True").lower() == "true"
+DEBUG = os.environ.get("DJANGO_DEBUG", "False").lower() == "true"
 OTP_RETURN_CODE = True
 ALLOWED_HOSTS = [
     host.strip()
