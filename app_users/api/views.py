@@ -59,6 +59,8 @@ class IsAdminOrSuperAdmin(BasePermission):
         return bool(
             user
             and user.is_authenticated
+            and user.is_active
+            and user.status == "active"
             and user.is_staff
             and (
                 user.is_superuser
@@ -785,7 +787,10 @@ def get_product_request_access(request, conversation_id):
     if not user.is_active or user.status != "active":
         return None
 
-    if user.is_superuser or user.role == "super_admin":
+    if user.is_superuser:
+        return "super_admin"
+
+    if user.is_staff and user.role == "super_admin":
         return "super_admin"
 
     if user.is_staff and user.role == "admin":
@@ -801,14 +806,13 @@ def get_product_request_access(request, conversation_id):
 
     return None
 
-
 def mark_product_request_messages_as_read(conversation_id, sender_role):
     if sender_role == "customer":
         unread_roles = ["admin", "super_admin"]
     else:
         unread_roles = ["customer"]
 
-    ProductRequestMessage.objects.filter(
+    updated_count, _ = ProductRequestMessage.objects.filter(
         conversation_id=conversation_id,
         sender_role__in=unread_roles,
         is_read=False,
@@ -816,6 +820,8 @@ def mark_product_request_messages_as_read(conversation_id, sender_role):
         is_read=True,
         read_at=timezone.now(),
     )
+
+    return updated_count
 
 
 @swagger_auto_schema(
@@ -847,10 +853,22 @@ def product_request_messages(request, pk):
         )
 
     if request.method == "GET":
-        mark_product_request_messages_as_read(
+        updated_count = mark_product_request_messages_as_read(
             conversation.id,
             sender_role,
         )
+
+        if updated_count:
+            channel_layer = get_channel_layer()
+
+            if channel_layer:
+                async_to_sync(channel_layer.group_send)(
+                    f"product_request_{conversation.id}",
+                    {
+                        "type": "chat.read",
+                        "reader_role": sender_role,
+                    },
+                )
 
         messages = ProductRequestMessage.objects.filter(
             conversation=conversation,

@@ -15,7 +15,10 @@ def get_conversation_access(user, conversation_id):
     if not user.is_active or user.status != "active":
         return None
 
-    if user.is_superuser or user.role == "super_admin":
+    if user.is_superuser:
+        return "super_admin"
+
+    if user.is_staff and user.role == "super_admin":
         return "super_admin"
 
     if user.is_staff and user.role == "admin":
@@ -30,8 +33,6 @@ def get_conversation_access(user, conversation_id):
         return "customer" if exists else None
 
     return None
-
-
 @database_sync_to_async
 def mark_messages_as_read(conversation_id, sender_role):
     if sender_role == "customer":

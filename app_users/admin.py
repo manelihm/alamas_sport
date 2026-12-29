@@ -378,7 +378,7 @@ class ProductRequestMessageInlineForm(forms.ModelForm):
 
     def clean(self):
         cleaned_data = super().clean()
-        content = cleaned_data.get("content", "").strip()
+        content = (cleaned_data.get("content") or "").strip()
         images = cleaned_data.get("images", [])
 
         if not content and not images:
@@ -389,7 +389,7 @@ class ProductRequestMessageInlineForm(forms.ModelForm):
         if len(images) > 10:
             raise forms.ValidationError(
                 "You can attach up to 10 images."
-            )
+            )   
 
         return cleaned_data
 class ProductRequestMessageInline(admin.TabularInline):
